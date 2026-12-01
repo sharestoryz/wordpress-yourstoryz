@@ -25,6 +25,16 @@ npm ci && npm run build   # Tailwind v4 -> assets/build/frontend.css
 
 `assets/build/frontend.css` is gitignored and loaded only on story pages. Run the npm build before testing the front end; `bin/build-zip.sh` builds it for the release zip.
 
+## Releasing
+
+`.github/workflows/deploy.yml` publishes the plugin to WordPress.org (`plugins.svn.wordpress.org/yourstoryz`).
+
+1. Set the new version in `YourStoryz.php` (the `Version` header and `YOURSTORYZ_VERSION`) and as `Stable tag` in `readme.txt`, and add a changelog and upgrade notice entry. Merge this into `2.x`.
+2. Create a GitHub release on `2.x` whose tag is the version without a `v`, e.g. `2.1.0`.
+3. The workflow checks that the tag, the plugin header and the `Stable tag` match, builds the zip with `bin/build-zip.sh`, and commits `build/yourstoryz/` to SVN `trunk` and `tags/<version>`. It then attaches the zip to the GitHub release.
+
+The workflow needs the repository secrets `SVN_USERNAME` and `SVN_PASSWORD` for the `concept7` WordPress.org account. Generate the SVN password in that account's profile under Account & Security; it is not the login password. To try it without publishing, run the workflow by hand (Actions → Deploy to WordPress.org → Run workflow): this is a dry run that builds and prepares the SVN commit but doesn't commit. Pre-releases are skipped. The plugin page icons, banners and screenshots in SVN `assets/` are left untouched.
+
 ## Front end
 
 ### Tailwind
