@@ -82,15 +82,15 @@ final class SettingsPage
 
         ImportRunner::reschedule();
 
-        $this->notices->flash('success', __('Instellingen opgeslagen.', 'yourstoryz'));
+        $this->notices->flash('success', __('Settings saved.', 'yourstoryz'));
 
         if (! $tokenChanged && isset($_POST['yourstoryz_company_id']) && $_POST['yourstoryz_company_id'] !== '') {
             $this->saveSource();
         }
 
         $slugError = match ($slugResult) {
-            Settings::SLUG_INVALID => __('Url-slug is leeg of ongeldig; de vorige url-slug is behouden.', 'yourstoryz'),
-            Settings::SLUG_RESERVED => __('Deze url-slug is al in gebruik of gereserveerd; de vorige url-slug is behouden.', 'yourstoryz'),
+            Settings::SLUG_INVALID => __('The URL slug is empty or invalid; the previous URL slug was kept.', 'yourstoryz'),
+            Settings::SLUG_RESERVED => __('This URL slug is already in use or reserved; the previous URL slug was kept.', 'yourstoryz'),
             default => null,
         };
 
@@ -110,7 +110,7 @@ final class SettingsPage
         $this->adminAction->authorize(self::ACTION_TEST);
 
         if (! $this->settings->hasToken()) {
-            $this->notices->flash('error', __('Sla eerst een token op.', 'yourstoryz'));
+            $this->notices->flash('error', __('Save a token first.', 'yourstoryz'));
             $this->adminAction->redirect(Menu::SLUG);
         }
 
@@ -123,7 +123,7 @@ final class SettingsPage
         $this->adminAction->authorize(self::ACTION_DISCONNECT);
 
         $this->settings->save('', true);
-        $this->notices->flash('success', __('Verbinding verbroken. Het token is verwijderd.', 'yourstoryz'));
+        $this->notices->flash('success', __('Disconnected. The token has been removed.', 'yourstoryz'));
         $this->adminAction->redirect(Menu::SLUG);
     }
 
@@ -132,7 +132,7 @@ final class SettingsPage
         $this->adminAction->authorize(self::ACTION_REFRESH);
 
         $this->source->refresh();
-        $this->notices->flash('success', __('Lijsten vernieuwd.', 'yourstoryz'));
+        $this->notices->flash('success', __('Lists refreshed.', 'yourstoryz'));
         $this->adminAction->redirect(Menu::SLUG);
     }
 
@@ -164,8 +164,8 @@ final class SettingsPage
                 ['action' => self::AJAX_DEPARTMENTS, '_wpnonce' => wp_create_nonce(self::AJAX_DEPARTMENTS)],
                 admin_url('admin-ajax.php'),
             ),
-            'wholeCompany' => __('Hele company', 'yourstoryz'),
-            'confirmDisconnect' => __('Verbinding verbreken? Het token wordt verwijderd en er worden geen nieuwe stories meer geïmporteerd.', 'yourstoryz'),
+            'wholeCompany' => __('Entire company', 'yourstoryz'),
+            'confirmDisconnect' => __('Disconnect? The token will be removed and no new stories will be imported.', 'yourstoryz'),
         ]);
     }
 
@@ -227,7 +227,7 @@ final class SettingsPage
 
         try {
             if (! $this->source->save($companyId, $departmentId)) {
-                $this->notices->flash('error', __('Ongeldige bron; de opgeslagen bron is niet gewijzigd.', 'yourstoryz'));
+                $this->notices->flash('error', __('Invalid source; the saved source was not changed.', 'yourstoryz'));
             }
         } catch (ApiException $exception) {
             $this->notices->flash('error', $exception->userMessage());
@@ -273,7 +273,7 @@ final class SettingsPage
             $name = $this->accountName();
 
             $this->settings->saveAccount($name);
-            $this->notices->flash('success', $name !== '' ? sprintf(__('Verbonden als %s', 'yourstoryz'), $name) : __('Verbonden.', 'yourstoryz'));
+            $this->notices->flash('success', $name !== '' ? sprintf(/* translators: %s: Name or email address of the connected YourStoryz account. */ __('Connected as %s', 'yourstoryz'), $name) : __('Connected.', 'yourstoryz'));
         } catch (ApiException $exception) {
             $this->notices->flash('error', $exception->userMessage());
         }

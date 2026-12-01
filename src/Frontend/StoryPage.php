@@ -45,7 +45,7 @@ final class StoryPage
 
         if ($this->isEditing()) {
             return '<div style="padding:2rem;border:2px dashed currentColor;text-align:center">'
-                .esc_html($archive ? __('Story-overzicht', 'yourstoryz') : __('Story', 'yourstoryz'))
+                .esc_html($archive ? __('Story overview', 'yourstoryz') : __('Story', 'yourstoryz'))
                 .'</div>';
         }
 
@@ -83,7 +83,7 @@ final class StoryPage
         ob_start();
         $this->loader->part('story-archive', [
             'title' => post_type_archive_title('', false) ?: __('Stories', 'yourstoryz'),
-            'count_label' => sprintf(_n('%d story', '%d stories', $total, 'yourstoryz'), $total),
+            'count_label' => sprintf(/* translators: %d: Number of stories. */ _n('%d story', '%d stories', $total, 'yourstoryz'), $total),
             'feature' => $featured === null ? null : StoryCard::fromPost($featured) + [
                 'excerpt' => wp_trim_words(wp_strip_all_tags(get_the_excerpt($featured)), self::EXCERPT_WORDS),
                 'tags' => StoryCard::tags($featured->ID),
@@ -91,8 +91,8 @@ final class StoryPage
             'stories' => array_map(StoryCard::fromPost(...), $posts),
             'pagination' => (array) paginate_links([
                 'type' => 'array',
-                'prev_text' => '<span aria-hidden="true">&larr;</span><span class="ys-pagination__label">'.esc_html__('Vorige', 'yourstoryz').'</span>',
-                'next_text' => '<span class="ys-pagination__label">'.esc_html__('Volgende', 'yourstoryz').'</span><span aria-hidden="true">&rarr;</span>',
+                'prev_text' => '<span aria-hidden="true">&larr;</span><span class="ys-pagination__label">'.esc_html__('Previous', 'yourstoryz').'</span>',
+                'next_text' => '<span class="ys-pagination__label">'.esc_html__('Next', 'yourstoryz').'</span><span aria-hidden="true">&rarr;</span>',
             ]),
         ]);
 

@@ -29,7 +29,7 @@ $video = (new VideoRenderer)->renderPost($postId);
             <?php if ($backUrl !== '') { ?>
                 <a class="ys-back" href="<?php echo esc_url($backUrl); ?>">
                     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    <?php echo esc_html__('Alle stories', 'yourstoryz'); ?>
+                    <?php echo esc_html__('All stories', 'yourstoryz'); ?>
                 </a>
             <?php } ?>
             <<?php echo $heading; ?> class="ys:m-0 ys:text-4xl ys:leading-tight ys:font-extrabold ys:tracking-tight ys:text-balance ys:break-words ys:@3xl:text-5xl"><?php echo esc_html($args['title']); ?></<?php echo $heading; ?>>

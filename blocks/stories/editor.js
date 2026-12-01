@@ -34,7 +34,7 @@
 			var setAttributes = props.setAttributes;
 			var tags = useTags();
 
-			var tagOptions = [ { label: __( 'Alle tags', 'yourstoryz' ), value: '' } ].concat(
+			var tagOptions = [ { label: __( 'All tags', 'yourstoryz' ), value: '' } ].concat(
 				tags.map( function ( tag ) {
 					return { label: tag.name, value: tag.slug };
 				} )
@@ -48,9 +48,9 @@
 					null,
 					el(
 						PanelBody,
-						{ title: __( 'Instellingen', 'yourstoryz' ) },
+						{ title: __( 'Settings', 'yourstoryz' ) },
 						el( RangeControl, {
-							label: __( 'Aantal stories', 'yourstoryz' ),
+							label: __( 'Number of stories', 'yourstoryz' ),
 							value: attributes.count,
 							min: 1,
 							max: 24,
@@ -59,7 +59,7 @@
 							},
 						} ),
 						el( RangeControl, {
-							label: __( 'Kolommen', 'yourstoryz' ),
+							label: __( 'Columns', 'yourstoryz' ),
 							value: attributes.columns,
 							min: 1,
 							max: 4,
@@ -76,7 +76,7 @@
 							},
 						} ),
 						el( ToggleControl, {
-							label: __( 'Link naar alle stories tonen', 'yourstoryz' ),
+							label: __( 'Show link to all stories', 'yourstoryz' ),
 							checked: attributes.showArchiveLink,
 							onChange: function ( value ) {
 								setAttributes( { showArchiveLink: value } );

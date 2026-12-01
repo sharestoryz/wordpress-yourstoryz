@@ -17,7 +17,7 @@ $vertical = $args['orientation'] === 'vertical';
             <img class="ys-media__image <?php echo $vertical ? 'ys:absolute ys:inset-y-0 ys:left-1/2 ys:h-full ys:w-auto ys:aspect-9/16 ys:-translate-x-1/2' : 'ys:absolute ys:inset-0 ys:size-full'; ?> ys:object-cover" src="<?php echo esc_url($args['thumbnail_url']); ?>" alt="">
         <?php } ?>
         <?php $args['loader']->part('play-icon', ['class' => 'ys:absolute ys:bottom-6 ys:left-6 ys:size-16']); ?>
-        <span class="ys:absolute ys:left-6 ys:top-6 ys:rounded-full ys:bg-(--ys-accent-2) ys:px-3 ys:py-1.5 ys:text-xs ys:font-extrabold ys:uppercase ys:tracking-wider ys:text-white"><?php echo esc_html__('Nieuwste', 'yourstoryz'); ?></span>
+        <span class="ys:absolute ys:left-6 ys:top-6 ys:rounded-full ys:bg-(--ys-accent-2) ys:px-3 ys:py-1.5 ys:text-xs ys:font-extrabold ys:uppercase ys:tracking-wider ys:text-white"><?php echo esc_html__('Latest', 'yourstoryz'); ?></span>
     </a>
     <div class="ys:flex ys:flex-col ys:gap-4">
         <?php $args['loader']->part('story-meta', $args); ?>
@@ -28,7 +28,7 @@ $vertical = $args['orientation'] === 'vertical';
             <p class="ys:m-0 ys:text-lg ys:leading-relaxed ys:text-(--ys-muted)"><?php echo esc_html($args['excerpt']); ?></p>
         <?php } ?>
         <?php if ($args['author'] !== '') { ?>
-            <p class="ys:m-0 ys:text-sm ys:font-semibold"><?php echo esc_html(sprintf(__('Video door: %s', 'yourstoryz'), $args['author'])); ?></p>
+            <p class="ys:m-0 ys:text-sm ys:font-semibold"><?php echo esc_html(sprintf(/* translators: %s: Author name. */ __('Video by %s', 'yourstoryz'), $args['author'])); ?></p>
         <?php } ?>
         <?php $args['loader']->part('tag-list', ['tags' => $args['tags']]); ?>
     </div>

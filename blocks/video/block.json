@@ -5,7 +5,7 @@
   "title": "Story video",
   "category": "media",
   "icon": "video-alt3",
-  "description": "Toont de video van de huidige story.",
+  "description": "Shows the video of the current story.",
   "textdomain": "yourstoryz",
   "usesContext": ["postId"],
   "supports": {

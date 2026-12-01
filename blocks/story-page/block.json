@@ -2,10 +2,10 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "yourstoryz/story-page",
-  "title": "Story-pagina",
+  "title": "Story page",
   "category": "media",
   "icon": "format-video",
-  "description": "Toont de huidige story of het story-overzicht in de templates van de plugin.",
+  "description": "Shows the current story or the story overview in the plugin's templates.",
   "textdomain": "yourstoryz",
   "attributes": {
     "view": {

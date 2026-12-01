@@ -48,7 +48,7 @@ final class VideoRenderer
         wp_enqueue_script(Assets::VIDEO_HANDLE);
 
         return '<div class="ys-video ys:relative" data-ys-video>'.$video
-            .'<button type="button" class="ys-video__play" data-ys-play hidden aria-label="'.esc_attr__('Video afspelen', 'yourstoryz').'">'
+            .'<button type="button" class="ys-video__play" data-ys-play hidden aria-label="'.esc_attr__('Play video', 'yourstoryz').'">'
             .'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
             .'</button></div>';
     }

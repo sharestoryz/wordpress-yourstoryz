@@ -36,7 +36,7 @@ final class SourceSection
         }
 
         if ($companies === []) {
-            return ['notice' => ['type' => 'warning', 'message' => __('Dit account hoort bij geen company', 'yourstoryz')]] + $view;
+            return ['notice' => ['type' => 'warning', 'message' => __('This account does not belong to any company', 'yourstoryz')]] + $view;
         }
 
         $saved = $this->source->get();
@@ -52,7 +52,7 @@ final class SourceSection
         $view['department'] = $savedIsAvailable ? $saved['department_id'] : null;
 
         if ($saved !== null && ! $savedIsAvailable) {
-            $view['notice'] = ['type' => 'warning', 'message' => __('De opgeslagen company is niet meer beschikbaar; kies een nieuwe.', 'yourstoryz')];
+            $view['notice'] = ['type' => 'warning', 'message' => __('The saved company is no longer available; choose a new one.', 'yourstoryz')];
         }
 
         if ($view['company'] !== 0) {

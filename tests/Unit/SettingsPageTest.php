@@ -101,8 +101,8 @@ it('shows only the onboarding with store and support links while no token is set
         expect($html)->toContain('href="'.$url.'" target="_blank" rel="noopener noreferrer"');
     }
 
-    expect($html)->toContain('Koppel je YourStoryz-account')
-        ->toContain('Nog niet verbonden')
+    expect($html)->toContain('Connect your YourStoryz account')
+        ->toContain('Not connected yet')
         ->toContain('name="yourstoryz_token"')
         ->toContain('https://site.test/plugin/assets/images/download-on-the-appstore.svg')
         ->not->toContain('name="yourstoryz_slug"')
@@ -120,20 +120,20 @@ it('shows the four steps with the source, the slug preview and the account once 
 
     $html = yourstoryzRenderSettings();
 
-    expect($html)->toContain('Verbonden als Concept7')
+    expect($html)->toContain('Connected as Concept7')
         ->toContain('Concept7 · Marketing')
         ->toContain('<option value="7" selected=\'selected\'>Marketing</option>')
         ->toContain('id="yourstoryz_slug" name="yourstoryz_slug" value="verhalen"')
         ->toContain('>https://site.test/verhalen/</a>')
         ->toContain('form="ys-disconnect-form"')
         ->toContain('<input type="hidden" name="action" value="yourstoryz_disconnect">')
-        ->not->toContain('Koppel je YourStoryz-account');
+        ->not->toContain('Connect your YourStoryz account');
 });
 
 it('flashes a success notice for a valid slug and still saves the other fields', function () {
     yourstoryzSaveSettings(['yourstoryz_slug' => 'Nieuws', 'yourstoryz_autoplay' => '1']);
 
-    expect($this->flashed)->toBe([['type' => 'success', 'message' => 'Instellingen opgeslagen.']])
+    expect($this->flashed)->toBe([['type' => 'success', 'message' => 'Settings saved.']])
         ->and($this->store['yourstoryz_slug'])->toBe('nieuws')
         ->and($this->store['yourstoryz_autoplay'])->toBe('1');
 });
@@ -142,8 +142,8 @@ it('flashes an error and keeps the previous slug for an empty slug', function ()
     yourstoryzSaveSettings(['yourstoryz_slug' => '', 'yourstoryz_autoplay' => '1']);
 
     expect($this->flashed)->toBe([
-        ['type' => 'success', 'message' => 'Instellingen opgeslagen.'],
-        ['type' => 'error', 'message' => 'Url-slug is leeg of ongeldig; de vorige url-slug is behouden.'],
+        ['type' => 'success', 'message' => 'Settings saved.'],
+        ['type' => 'error', 'message' => 'The URL slug is empty or invalid; the previous URL slug was kept.'],
     ])
         ->and($this->store['yourstoryz_slug'])->toBe('verhalen')
         ->and($this->store['yourstoryz_autoplay'])->toBe('1');
@@ -153,8 +153,8 @@ it('flashes an error and keeps the previous slug for a reserved slug', function 
     yourstoryzSaveSettings(['yourstoryz_slug' => 'sample-page', 'yourstoryz_autoplay' => '1']);
 
     expect($this->flashed)->toBe([
-        ['type' => 'success', 'message' => 'Instellingen opgeslagen.'],
-        ['type' => 'error', 'message' => 'Deze url-slug is al in gebruik of gereserveerd; de vorige url-slug is behouden.'],
+        ['type' => 'success', 'message' => 'Settings saved.'],
+        ['type' => 'error', 'message' => 'This URL slug is already in use or reserved; the previous URL slug was kept.'],
     ])
         ->and($this->store['yourstoryz_slug'])->toBe('verhalen')
         ->and($this->store['yourstoryz_autoplay'])->toBe('1');
@@ -168,8 +168,8 @@ it('looks up the account once for a site that has a token but no verified accoun
 
     $html = yourstoryzRenderSettings($gateways);
 
-    expect($html)->toContain('Verbonden als Concept7')
-        ->not->toContain('Verbinding niet bevestigd')
+    expect($html)->toContain('Connected as Concept7')
+        ->not->toContain('Connection not confirmed')
         ->and($this->store['yourstoryz_account'])->toBe('Concept7');
 });
 
@@ -181,7 +181,7 @@ it('keeps the warning when the account lookup fails', function () {
 
     $html = yourstoryzRenderSettings($gateways);
 
-    expect($html)->toContain('Verbinding niet bevestigd')
+    expect($html)->toContain('Connection not confirmed')
         ->and($this->store)->not->toHaveKey('yourstoryz_account');
 });
 
@@ -196,8 +196,8 @@ it('leaves the import and display settings alone when the onboarding posts only 
         ->and($this->store['yourstoryz_autoplay'])->toBe('1')
         ->and($this->store['yourstoryz_account'])->toBe('Concept7')
         ->and($this->flashed)->toBe([
-            ['type' => 'success', 'message' => 'Instellingen opgeslagen.'],
-            ['type' => 'success', 'message' => 'Verbonden als Concept7'],
+            ['type' => 'success', 'message' => 'Settings saved.'],
+            ['type' => 'success', 'message' => 'Connected as Concept7'],
         ]);
 });
 

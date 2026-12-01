@@ -32,8 +32,8 @@ final class Menu
 
         add_submenu_page(
             self::SLUG,
-            __('Instellingen', 'yourstoryz'),
-            __('Instellingen', 'yourstoryz'),
+            __('Settings', 'yourstoryz'),
+            __('Settings', 'yourstoryz'),
             'manage_options',
             self::SLUG,
             [$this->settingsPage, 'render'],
@@ -41,8 +41,8 @@ final class Menu
 
         add_submenu_page(
             self::SLUG,
-            __('Voorbeeld', 'yourstoryz'),
-            __('Voorbeeld', 'yourstoryz'),
+            __('Preview', 'yourstoryz'),
+            __('Preview', 'yourstoryz'),
             'manage_options',
             PreviewPage::SLUG,
             [$this->previewPage, 'render'],

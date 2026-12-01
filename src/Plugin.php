@@ -37,6 +37,7 @@ final class Plugin
         $runner = new ImportRunner($settings, $source, $catalog);
         $previewPage = new PreviewPage($source, $catalog, $runner);
 
+        (new Translations)->register();
         (new Upgrader($settings, $source))->register();
         (new PostType)->register();
         (new DeletedStories)->register();

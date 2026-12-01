@@ -69,7 +69,7 @@ final class StoriesBlock
         ob_start();
 
         if ($stories === []) {
-            echo '<p>'.esc_html__('Er zijn nog geen stories.', 'yourstoryz').'</p>';
+            echo '<p>'.esc_html__('There are no stories yet.', 'yourstoryz').'</p>';
         } else {
             $this->loader->part('story-grid', [
                 'stories' => array_map(StoryCard::fromPost(...), $stories),
@@ -82,7 +82,7 @@ final class StoriesBlock
         $archiveLink = $showArchiveLink ? get_post_type_archive_link(PostType::NAME) : false;
 
         if ($archiveLink !== false) {
-            echo '<p class="ys:mt-6"><a href="'.esc_url($archiveLink).'">'.esc_html__('Alle stories bekijken', 'yourstoryz').'</a></p>';
+            echo '<p class="ys:mt-6"><a href="'.esc_url($archiveLink).'">'.esc_html__('View all stories', 'yourstoryz').'</a></p>';
         }
 
         $content = (string) ob_get_clean();

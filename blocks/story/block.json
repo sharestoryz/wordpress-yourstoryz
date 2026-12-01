@@ -5,7 +5,7 @@
   "title": "Story",
   "category": "media",
   "icon": "format-video",
-  "description": "Toont één gekozen story met video, titel en inhoud.",
+  "description": "Shows one chosen story with its video, title and content.",
   "textdomain": "yourstoryz",
   "attributes": {
     "storyId": {

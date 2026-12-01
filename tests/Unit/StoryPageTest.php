@@ -93,7 +93,7 @@ it('registers the template block from its directory', function () {
 });
 
 it('shows a placeholder in the editor instead of querying', function () {
-    expect(yourstoryzStoryPage(true)->render(['view' => 'archive']))->toContain('Story-overzicht')
+    expect(yourstoryzStoryPage(true)->render(['view' => 'archive']))->toContain('Story overview')
         ->and(yourstoryzStoryPage(true)->render())->toContain('Story');
 });
 
@@ -104,12 +104,12 @@ it('renders a story with a back link, its meta, the video and related stories', 
 
     expect($html)->toContain('href="https://example.test/stories/"')
         ->toContain('>Day Three at IBC</h1>')
-        ->toContain('Video door: John Wittmaekers')
+        ->toContain('Video by John Wittmaekers')
         ->toContain('<time datetime="2025-01-07T10:00:00+00:00">7 januari 2025</time>')
         ->toContain('<span class="ys-lang">EN</span>')
         ->toContain('data-ys-video')
         ->toContain('<p>Inhoud 12</p>')
-        ->toContain('Meer stories')
+        ->toContain('More stories')
         ->toContain('>An Inside Look at SES</h3>')
         ->and(WP_Query::$lastArgs)->toMatchArray(['post__not_in' => [12], 'posts_per_page' => 3, 'post_status' => 'publish']);
 });
@@ -140,6 +140,7 @@ it('features the newest story on the first page of the overview', function () {
     expect($html)->toContain('>Stories</h1>')
         ->toContain('63 stories')
         ->toContain('Nieuwste</a>')
+        ->toContain('Latest</span>')
         ->toContain('Visitors experienced live demos.')
         ->toContain('>Tweede</h2>')
         ->toContain('<span class="page-numbers current">1</span>');
@@ -151,11 +152,11 @@ it('shows every story as a card after the first page', function () {
 
     $html = yourstoryzStoryPage()->archive($query);
 
-    expect($html)->toContain('>Achtste</h2>')->not->toContain('Nieuwste');
+    expect($html)->toContain('>Achtste</h2>')->not->toContain('Latest');
 });
 
 it('says so when there are no stories', function () {
-    expect(yourstoryzStoryPage()->archive(yourstoryzArchiveQuery([], 0)))->toContain('Geen stories gevonden.');
+    expect(yourstoryzStoryPage()->archive(yourstoryzArchiveQuery([], 0)))->toContain('No stories found.');
 });
 
 it('drops an opening heading that repeats the title', function () {

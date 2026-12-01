@@ -128,13 +128,13 @@ final class Upgrader
 
         delete_option(self::OPTION_NOTICE);
 
-        $settingsLink = '<a href="'.esc_url(admin_url('admin.php?page='.Menu::SLUG)).'">'.esc_html__('YourStoryz-instellingenpagina', 'yourstoryz').'</a>';
+        $settingsLink = '<a href="'.esc_url(admin_url('admin.php?page='.Menu::SLUG)).'">'.esc_html__('YourStoryz settings page', 'yourstoryz').'</a>';
 
         printf(
             '<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
             $notice === 'failed'
-                ? sprintf(esc_html__('YourStoryz kon niet alle instellingen van de vorige versie overnemen. Controleer de %s.', 'yourstoryz'), $settingsLink)
-                : sprintf(esc_html__('YourStoryz kon je eerdere keuze voor bedrijf of afdeling niet overnemen. Kies een bron op de %s om verder te importeren.', 'yourstoryz'), $settingsLink),
+                ? sprintf(/* translators: %s: Link to the YourStoryz settings page. */ esc_html__('YourStoryz could not carry over all settings from the previous version. Please check the %s.', 'yourstoryz'), $settingsLink)
+                : sprintf(/* translators: %s: Link to the YourStoryz settings page. */ esc_html__('YourStoryz could not carry over your previous company or department choice. Choose a source on the %s to continue importing.', 'yourstoryz'), $settingsLink),
         );
     }
 

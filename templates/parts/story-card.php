@@ -22,7 +22,7 @@ $vertical = $args['orientation'] === 'vertical';
             <?php if ($vertical) { ?>
                 <span class="ys:absolute ys:right-3 ys:top-3 ys:inline-flex ys:items-center ys:gap-1.5 ys:rounded-full ys:bg-white/90 ys:px-2.5 ys:py-1 ys:text-xs ys:font-bold ys:text-(--ys-stage)">
                     <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-                    <?php echo esc_html__('Staand', 'yourstoryz'); ?>
+                    <?php echo esc_html__('Portrait', 'yourstoryz'); ?>
                 </span>
             <?php } ?>
         </div>
@@ -30,7 +30,7 @@ $vertical = $args['orientation'] === 'vertical';
             <?php $args['loader']->part('story-meta', $args); ?>
             <<?php echo $heading; ?> class="ys-card__title ys:m-0 ys:text-xl ys:leading-tight ys:font-bold ys:text-balance ys:break-words"><?php echo esc_html($args['title']); ?></<?php echo $heading; ?>>
             <?php if ($args['author'] !== '') { ?>
-                <p class="ys:m-0 ys:text-sm ys:text-(--ys-muted)"><?php echo esc_html(sprintf(__('Video door: %s', 'yourstoryz'), $args['author'])); ?></p>
+                <p class="ys:m-0 ys:text-sm ys:text-(--ys-muted)"><?php echo esc_html(sprintf(/* translators: %s: Author name. */ __('Video by %s', 'yourstoryz'), $args['author'])); ?></p>
             <?php } ?>
         </div>
     </a>
