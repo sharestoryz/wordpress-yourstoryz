@@ -2,8 +2,8 @@
 
 Connects a WordPress site to a YourStoryz account. Admin menu **YourStoryz**:
 
-- **Instellingen**: API token, connection test, source (company and optional department).
-- **Voorbeeld**: read-only list of the video stories of the selected source, plus the **Nu importeren** button.
+- **Settings**: API token, connection test, source (company and optional department).
+- **Preview**: read-only list of the video stories of the selected source, plus the **Import now** button.
 - **Alle stories**: the imported stories (post type `yourstoryz_story`, public at `/stories/`).
 
 The **Autoplay** setting (off by default) makes the story video start by itself, muted and inline, in the classic template and the `yourstoryz/video` block.
@@ -35,6 +35,21 @@ npm ci && npm run build   # Tailwind v4 -> assets/build/frontend.css
 
 The workflow needs the repository secrets `SVN_USERNAME` and `SVN_PASSWORD` for the `concept7` WordPress.org account. Generate the SVN password in that account's profile under Account & Security; it is not the login password. To try it without publishing, run the workflow by hand (Actions → Deploy to WordPress.org → Run workflow): this is a dry run that builds and prepares the SVN commit but doesn't commit. Pre-releases are skipped. The plugin page icons, banners and screenshots in SVN `assets/` are left untouched.
 
+## Translations
+
+All text in the code is English. `languages/` holds the template (`yourstoryz.pot`) and the Dutch, German and French translations: a `.po` source, a compiled `.mo` for PHP and a `.json` per block editor script. `Translations` loads them; language packs from translate.wordpress.org in `wp-content/languages/plugins` take precedence. German uses "du" and French "vous", like WordPress core.
+
+After adding or changing a string, regenerate the files with WP-CLI:
+
+```bash
+wp i18n make-pot . languages/yourstoryz.pot --domain=yourstoryz --exclude=vendor,vendor-prefixed,node_modules,tests,build,assets/build,languages
+wp i18n update-po languages/yourstoryz.pot languages/   # then translate the new strings in each .po
+wp i18n make-mo languages
+wp i18n make-json languages --no-purge
+```
+
+`tests/Unit/LanguagesTest.php` fails when a string is missing from the template, untranslated, or has different placeholders, and when a `.mo` or `.json` file is missing or stale.
+
 ## Front end
 
 ### Tailwind
@@ -55,7 +70,7 @@ Copy a template to your theme and edit it:
 
 On WordPress 6.7+ the plugin registers the block templates `single-yourstoryz_story` and `archive-yourstoryz_story`, editable in the site editor, and the blocks `yourstoryz/video`, `yourstoryz/stories` and `yourstoryz/story`. The shortcodes `[yourstoryz_stories count columns tag archive_link]` and `[yourstoryz_story id]` render the same blocks through `render_block()`. On WordPress 6.4-6.6 block themes get the video prepended to the story content.
 
-`vendor-prefixed/` is generated and must exist for the plugin to load. The release zip contains `YourStoryz.php`, `uninstall.php`, `readme.txt`, `src/`, `templates/`, `blocks/`, `vendor-prefixed/` and `assets/` (including `assets/build`).
+`vendor-prefixed/` is generated and must exist for the plugin to load. The release zip contains `YourStoryz.php`, `uninstall.php`, `readme.txt`, `src/`, `templates/`, `blocks/`, `languages/`, `vendor-prefixed/` and `assets/` (including `assets/build`).
 
 The archive and single url slug is the `yourstoryz_slug` option (default `stories`), set on the settings page. A change sets `yourstoryz_flush_rewrite`; `PostType` flushes the rewrite rules once on the next `init` after re-registering the post type.
 

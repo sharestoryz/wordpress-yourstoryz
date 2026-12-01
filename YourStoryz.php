@@ -4,7 +4,7 @@ use YourStoryz\Plugin;
 
 /**
  * Plugin Name: YourStoryz
- * Description: A plugin to create posts with data from the YourStoryz API.
+ * Description: Imports the video stories from your YourStoryz account and shows them on your site.
  * Version: 2.1.0
  * Requires at least: 6.4
  * Requires PHP: 8.3
@@ -13,6 +13,7 @@ use YourStoryz\Plugin;
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: yourstoryz
+ * Domain Path: /languages
  */
 
 // This file must stay parseable on PHP 7.4, so the guard below can run on old versions.

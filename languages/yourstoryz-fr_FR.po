@@ -1,0 +1,785 @@
+# Copyright (C) 2026 Concept7
+# French translation of YourStoryz.
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: YourStoryz 2.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/sharestoryz/wordpress-yourstoryz/issues\n"
+"Last-Translator: Concept7 <tools@concept7.nl>\n"
+"Language-Team: French\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr_FR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"POT-Creation-Date: 2026-12-01T21:31:46+00:00\n"
+"PO-Revision-Date: 2026-12-01 21:32+0000\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: yourstoryz\n"
+
+#. Plugin Name of the plugin
+#: YourStoryz.php
+msgid "YourStoryz"
+msgstr "YourStoryz"
+
+#. Description of the plugin
+#: YourStoryz.php
+msgid "Imports the video stories from your YourStoryz account and shows them on your site."
+msgstr "Importe les stories vidéo de votre compte YourStoryz et les affiche sur votre site."
+
+#. Author of the plugin
+#: YourStoryz.php
+msgid "Concept7"
+msgstr "Concept7"
+
+#. Author URI of the plugin
+#: YourStoryz.php
+msgid "https://concept7.nl/"
+msgstr "https://concept7.nl/"
+
+#: src/Admin/AdminAction.php:12
+msgid "Sorry, you are not allowed to access this page."
+msgstr "Désolé, vous n’avez pas l’autorisation d’accéder à cette page."
+
+#: src/Admin/Menu.php:35
+#: src/Admin/Menu.php:36
+#: templates/admin/settings.php:63
+#: blocks/stories/editor.js:51
+#: blocks/story/editor.js:103
+msgid "Settings"
+msgstr "Réglages"
+
+#: src/Admin/Menu.php:44
+#: src/Admin/Menu.php:45
+#: src/Admin/PreviewPage.php:93
+#: templates/admin/settings.php:72
+msgid "Preview"
+msgstr "Aperçu"
+
+#: src/Admin/PreviewPage.php:47
+msgid "Preview refreshed."
+msgstr "Aperçu actualisé."
+
+#. translators: 1: Number of created stories, 2: Number of skipped stories, 3: Number of failed stories.
+#: src/Admin/PreviewPage.php:62
+#, php-format
+msgid "%1$d created, %2$d skipped, %3$d failed"
+msgstr "%1$d créées, %2$d ignorées, %3$d en échec"
+
+#: src/Admin/PreviewPage.php:75
+msgid "An import is already running"
+msgstr "Une importation est déjà en cours"
+
+#: src/Admin/PreviewPage.php:76
+msgid "No token is set; nothing was imported."
+msgstr "Aucun jeton n’est défini ; rien n’a été importé."
+
+#: src/Admin/PreviewPage.php:77
+msgid "No source has been chosen yet; nothing was imported."
+msgstr "Aucune source n’a encore été choisie ; rien n’a été importé."
+
+#. translators: %s: Error message.
+#: src/Admin/PreviewPage.php:78
+#, php-format
+msgid "Import failed: %s"
+msgstr "Échec de l’importation : %s"
+
+#: src/Admin/PreviewPage.php:101
+msgid "No source has been chosen yet."
+msgstr "Aucune source n’a encore été choisie."
+
+#: src/Admin/PreviewPage.php:103
+msgid "Choose a source under Settings"
+msgstr "Choisissez une source dans Réglages"
+
+#. translators: 1: Number of video stories, 2: Number of skipped media stories.
+#: src/Admin/PreviewPage.php:120
+#, php-format
+msgid "%1$d video stories · %2$d media stories skipped"
+msgstr "%1$d stories vidéo · %2$d stories média ignorées"
+
+#: src/Admin/PreviewPage.php:127
+msgid "Refresh"
+msgstr "Actualiser"
+
+#: src/Admin/PreviewPage.php:131
+#: templates/admin/settings.php:259
+msgid "Import now"
+msgstr "Importer maintenant"
+
+#: src/Admin/PreviewPage.php:138
+msgid "Title"
+msgstr "Titre"
+
+#: src/Admin/PreviewPage.php:139
+msgid "Orientation"
+msgstr "Orientation"
+
+#: src/Admin/PreviewPage.php:140
+msgid "Languages"
+msgstr "Langues"
+
+#: src/Admin/PreviewPage.php:141
+msgid "Author"
+msgstr "Auteur"
+
+#: src/Admin/PreviewPage.php:142
+msgid "Updated"
+msgstr "Mise à jour"
+
+#: src/Admin/PreviewPage.php:173
+msgid "horizontal"
+msgstr "horizontale"
+
+#: src/Admin/PreviewPage.php:174
+msgid "vertical"
+msgstr "verticale"
+
+#: src/Admin/PreviewPage.php:175
+#: src/Admin/PreviewPage.php:187
+msgid "unknown"
+msgstr "inconnue"
+
+#: src/Admin/PreviewPage.php:186
+msgid "no texts"
+msgstr "aucun texte"
+
+#: src/Admin/SettingsPage.php:85
+msgid "Settings saved."
+msgstr "Réglages enregistrés."
+
+#: src/Admin/SettingsPage.php:92
+msgid "The URL slug is empty or invalid; the previous URL slug was kept."
+msgstr "Le slug d’URL est vide ou invalide ; le slug précédent a été conservé."
+
+#: src/Admin/SettingsPage.php:93
+msgid "This URL slug is already in use or reserved; the previous URL slug was kept."
+msgstr "Ce slug d’URL est déjà utilisé ou réservé ; le slug précédent a été conservé."
+
+#: src/Admin/SettingsPage.php:113
+msgid "Save a token first."
+msgstr "Enregistrez d’abord un jeton."
+
+#: src/Admin/SettingsPage.php:126
+msgid "Disconnected. The token has been removed."
+msgstr "Déconnecté. Le jeton a été supprimé."
+
+#: src/Admin/SettingsPage.php:135
+msgid "Lists refreshed."
+msgstr "Listes actualisées."
+
+#: src/Admin/SettingsPage.php:167
+#: templates/admin/settings.php:25
+#: templates/admin/settings.php:206
+msgid "Entire company"
+msgstr "Toute la société"
+
+#: src/Admin/SettingsPage.php:168
+msgid "Disconnect? The token will be removed and no new stories will be imported."
+msgstr "Se déconnecter ? Le jeton sera supprimé et aucune nouvelle story ne sera importée."
+
+#: src/Admin/SettingsPage.php:230
+msgid "Invalid source; the saved source was not changed."
+msgstr "Source invalide ; la source enregistrée n’a pas été modifiée."
+
+#. translators: %s: Name or email address of the connected YourStoryz account.
+#: src/Admin/SettingsPage.php:276
+#: templates/admin/settings.php:67
+#, php-format
+msgid "Connected as %s"
+msgstr "Connecté en tant que %s"
+
+#. translators: %s: Name or email address of the connected YourStoryz account.
+#: src/Admin/SettingsPage.php:276
+msgid "Connected."
+msgstr "Connecté."
+
+#: src/Admin/SourceSection.php:39
+msgid "This account does not belong to any company"
+msgstr "Ce compte n’appartient à aucune société"
+
+#: src/Admin/SourceSection.php:55
+msgid "The saved company is no longer available; choose a new one."
+msgstr "La société enregistrée n’est plus disponible ; choisissez-en une nouvelle."
+
+#: src/Api/ApiException.php:30
+msgid "Invalid token"
+msgstr "Jeton invalide"
+
+#: src/Api/ApiException.php:31
+msgid "YourStoryz is unreachable"
+msgstr "YourStoryz est injoignable"
+
+#. translators: %d: HTTP status code.
+#: src/Api/ApiException.php:33
+#, php-format
+msgid "Error %d"
+msgstr "Erreur %d"
+
+#: src/Frontend/BlockTemplates.php:30
+msgid "Single story"
+msgstr "Story individuelle"
+
+#: src/Frontend/BlockTemplates.php:31
+msgid "Shows one story with its video, content and tags."
+msgstr "Affiche une story avec sa vidéo, son contenu et ses étiquettes."
+
+#: src/Frontend/BlockTemplates.php:36
+#: src/Frontend/StoryPage.php:48
+msgid "Story overview"
+msgstr "Vue d’ensemble des stories"
+
+#: src/Frontend/BlockTemplates.php:37
+msgid "Shows all stories in a grid."
+msgstr "Affiche toutes les stories dans une grille."
+
+#: src/Frontend/StoriesBlock.php:72
+msgid "There are no stories yet."
+msgstr "Il n’y a pas encore de stories."
+
+#: src/Frontend/StoriesBlock.php:85
+msgid "View all stories"
+msgstr "Voir toutes les stories"
+
+#: src/Frontend/StoryBlock.php:43
+msgid "This story does not exist or is not published."
+msgstr "Cette story n’existe pas ou n’est pas publiée."
+
+#: src/Frontend/StoryBlock.php:49
+msgid "This story is password protected."
+msgstr "Cette story est protégée par un mot de passe."
+
+#: src/Frontend/StoryPage.php:48
+#: src/PostType.php:49
+#: blocks/story/editor.js:77
+#: blocks/story/editor.js:119
+msgid "Story"
+msgstr "Story"
+
+#: src/Frontend/StoryPage.php:85
+#: src/PostType.php:48
+#: src/PostType.php:58
+msgid "Stories"
+msgstr "Stories"
+
+#. translators: %d: Number of stories.
+#: src/Frontend/StoryPage.php:86
+#, php-format
+msgid "%d story"
+msgid_plural "%d stories"
+msgstr[0] "%d story"
+msgstr[1] "%d stories"
+
+#: src/Frontend/StoryPage.php:94
+msgid "Previous"
+msgstr "Précédent"
+
+#: src/Frontend/StoryPage.php:95
+msgid "Next"
+msgstr "Suivant"
+
+#: src/Frontend/VideoBlock.php:43
+msgid "Story video"
+msgstr "Vidéo de la story"
+
+#: src/Frontend/VideoRenderer.php:51
+msgid "Play video"
+msgstr "Lire la vidéo"
+
+#. translators: 1: Story ID, 2: Error message.
+#: src/Import/Importer.php:60
+#, php-format
+msgid "Story %1$d: %2$s"
+msgstr "Story %1$d : %2$s"
+
+#. translators: 1: Story ID, 2: Language code, 3: Error message.
+#: src/Import/Importer.php:87
+#: src/Import/Importer.php:103
+#, php-format
+msgid "Story %1$d (%2$s): %3$s"
+msgstr "Story %1$d (%2$s) : %3$s"
+
+#. translators: 1: Story ID, 2: Language code, 3: Error message.
+#: src/Import/Importer.php:98
+#, php-format
+msgid "Story %1$d (%2$s): tags not saved: %3$s"
+msgstr "Story %1$d (%2$s) : étiquettes non enregistrées : %3$s"
+
+#. translators: 1: Story ID, 2: Language code, 3: Error message.
+#: src/Import/Importer.php:164
+#, php-format
+msgid "Story %1$d (%2$s): thumbnail not downloaded: %3$s"
+msgstr "Story %1$d (%2$s) : miniature non téléchargée : %3$s"
+
+#: src/PostType.php:50
+msgid "Add new story"
+msgstr "Ajouter une story"
+
+#: src/PostType.php:51
+msgid "Edit story"
+msgstr "Modifier la story"
+
+#: src/PostType.php:52
+msgid "New story"
+msgstr "Nouvelle story"
+
+#: src/PostType.php:53
+msgid "View story"
+msgstr "Voir la story"
+
+#: src/PostType.php:54
+msgid "Search stories"
+msgstr "Rechercher des stories"
+
+#: src/PostType.php:55
+msgid "No stories found"
+msgstr "Aucune story trouvée"
+
+#: src/PostType.php:56
+msgid "No stories found in Trash"
+msgstr "Aucune story trouvée dans la corbeille"
+
+#: src/PostType.php:57
+#: templates/parts/story-article.php:32
+#: templates/parts/story-related.php:21
+msgid "All stories"
+msgstr "Toutes les stories"
+
+#: src/Settings.php:94
+msgid "Hourly"
+msgstr "Toutes les heures"
+
+#: src/Settings.php:95
+msgid "Twice daily"
+msgstr "Deux fois par jour"
+
+#: src/Settings.php:96
+msgid "Daily"
+msgstr "Tous les jours"
+
+#: src/Settings.php:97
+msgid "Weekly"
+msgstr "Toutes les semaines"
+
+#: src/Upgrade/Upgrader.php:131
+msgid "YourStoryz settings page"
+msgstr "page de réglages de YourStoryz"
+
+#. translators: %s: Link to the YourStoryz settings page.
+#: src/Upgrade/Upgrader.php:136
+#, php-format
+msgid "YourStoryz could not carry over all settings from the previous version. Please check the %s."
+msgstr "YourStoryz n’a pas pu reprendre tous les réglages de la version précédente. Vérifiez la %s."
+
+#. translators: %s: Link to the YourStoryz settings page.
+#: src/Upgrade/Upgrader.php:137
+#, php-format
+msgid "YourStoryz could not carry over your previous company or department choice. Choose a source on the %s to continue importing."
+msgstr "YourStoryz n’a pas pu reprendre votre choix de société ou de département. Choisissez une source sur la %s pour continuer l’importation."
+
+#: templates/admin/settings.php:22
+msgid "Draft"
+msgstr "Brouillon"
+
+#: templates/admin/settings.php:22
+msgid "Published"
+msgstr "Publié"
+
+#: templates/admin/settings.php:39
+msgid "Connection"
+msgstr "Connexion"
+
+#: templates/admin/settings.php:40
+msgid "Token set"
+msgstr "Jeton défini"
+
+#: templates/admin/settings.php:40
+msgid "Enter token"
+msgstr "Saisir le jeton"
+
+#: templates/admin/settings.php:44
+msgid "Source"
+msgstr "Source"
+
+#: templates/admin/settings.php:45
+msgid "Not chosen yet"
+msgstr "Pas encore choisie"
+
+#: templates/admin/settings.php:45
+#: templates/admin/settings.php:50
+#: templates/admin/settings.php:55
+msgid "After connecting"
+msgstr "Après la connexion"
+
+#: templates/admin/settings.php:49
+msgid "Import"
+msgstr "Importation"
+
+#: templates/admin/settings.php:50
+msgid "Manual"
+msgstr "Manuelle"
+
+#: templates/admin/settings.php:54
+msgid "Display"
+msgstr "Affichage"
+
+#: templates/admin/settings.php:55
+msgid "autoplay on"
+msgstr "lecture auto activée"
+
+#: templates/admin/settings.php:55
+msgid "autoplay off"
+msgstr "lecture auto désactivée"
+
+#: templates/admin/settings.php:65
+msgid "Not connected yet"
+msgstr "Pas encore connecté"
+
+#: templates/admin/settings.php:69
+msgid "Connection not confirmed"
+msgstr "Connexion non confirmée"
+
+#: templates/admin/settings.php:73
+msgid "Support"
+msgstr "Assistance"
+
+#: templates/admin/settings.php:80
+#: templates/admin/settings.php:81
+msgid "Overview"
+msgstr "Vue d’ensemble"
+
+#. translators: %s: Date and time of the last import.
+#: templates/admin/settings.php:98
+#, php-format
+msgid "Last import: %s"
+msgstr "Dernière importation : %s"
+
+#. translators: 1: Number of stories in the last import, 2: Number of new stories.
+#: templates/admin/settings.php:99
+#, php-format
+msgid "%1$d stories · %2$d new"
+msgstr "%1$d stories · %2$d nouvelles"
+
+#: templates/admin/settings.php:111
+msgid "Connect your YourStoryz account"
+msgstr "Connectez votre compte YourStoryz"
+
+#: templates/admin/settings.php:112
+msgid "Your video stories can be on this site within a few minutes. All you need is an API token."
+msgstr "Vos stories vidéo peuvent être sur ce site en quelques minutes. Il vous suffit d’un jeton d’API."
+
+#: templates/admin/settings.php:117
+msgid "Create an account"
+msgstr "Créez un compte"
+
+#: templates/admin/settings.php:118
+msgid "On the website or in the app."
+msgstr "Sur le site web ou dans l’application."
+
+#: templates/admin/settings.php:121
+msgid "Create an API token"
+msgstr "Créez un jeton d’API"
+
+#: templates/admin/settings.php:122
+msgid "Log in to the dashboard and go to Authentication → Personal Access Tokens."
+msgstr "Connectez-vous au tableau de bord et allez dans Authentication → Personal Access Tokens."
+
+#: templates/admin/settings.php:125
+msgid "Paste the token here"
+msgstr "Collez le jeton ici"
+
+#: templates/admin/settings.php:126
+msgid "Then choose which stories to import."
+msgstr "Choisissez ensuite les stories à importer."
+
+#: templates/admin/settings.php:131
+#: templates/admin/settings.php:166
+msgid "API token"
+msgstr "Jeton d’API"
+
+#: templates/admin/settings.php:133
+msgid "We test the connection right after saving."
+msgstr "Nous testons la connexion juste après l’enregistrement."
+
+#: templates/admin/settings.php:135
+msgid "Connect"
+msgstr "Connecter"
+
+#: templates/admin/settings.php:139
+msgid "No app yet?"
+msgstr "Pas encore l’application ?"
+
+#: templates/admin/settings.php:140
+msgid "Download on the App Store"
+msgstr "Télécharger dans l’App Store"
+
+#: templates/admin/settings.php:141
+msgid "Get it on Google Play"
+msgstr "Disponible sur Google Play"
+
+#: templates/admin/settings.php:142
+msgid "Need help? Get in touch"
+msgstr "Besoin d’aide ? Contactez-nous"
+
+#: templates/admin/settings.php:146
+#: templates/admin/settings.php:181
+msgid "2. Source"
+msgstr "2. Source"
+
+#: templates/admin/settings.php:146
+msgid "Choose a company and department once you are connected."
+msgstr "Choisissez une société et un département une fois connecté."
+
+#: templates/admin/settings.php:146
+#: templates/admin/settings.php:220
+msgid "3. Import"
+msgstr "3. Importation"
+
+#: templates/admin/settings.php:146
+msgid "Status, automatic import and interval."
+msgstr "Statut, importation automatique et intervalle."
+
+#: templates/admin/settings.php:146
+#: templates/admin/settings.php:267
+msgid "4. Display"
+msgstr "4. Affichage"
+
+#: templates/admin/settings.php:146
+msgid "Autoplay and URL slug."
+msgstr "Lecture automatique et slug d’URL."
+
+#: templates/admin/settings.php:155
+msgid "Thumbnails are saved in the media library. Videos are not stored locally and play from YourStoryz."
+msgstr "Les miniatures sont enregistrées dans la médiathèque. Les vidéos ne sont pas stockées localement et sont lues depuis YourStoryz."
+
+#: templates/admin/settings.php:160
+msgid "1. Connection"
+msgstr "1. Connexion"
+
+#: templates/admin/settings.php:161
+msgid "The API token links this site to your YourStoryz account."
+msgstr "Le jeton d’API relie ce site à votre compte YourStoryz."
+
+#: templates/admin/settings.php:168
+msgid "Token saved. Paste a new token to replace it."
+msgstr "Jeton enregistré. Collez un nouveau jeton pour le remplacer."
+
+#: templates/admin/settings.php:170
+msgid "Test connection"
+msgstr "Tester la connexion"
+
+#: templates/admin/settings.php:173
+msgid "Lost your token or has it expired? Create a new token on the YourStoryz dashboard."
+msgstr "Jeton perdu ou expiré ? Créez un nouveau jeton dans le tableau de bord YourStoryz."
+
+#: templates/admin/settings.php:174
+msgid "Disconnect"
+msgstr "Se déconnecter"
+
+#: templates/admin/settings.php:182
+msgid "Which stories are imported."
+msgstr "Les stories qui sont importées."
+
+#: templates/admin/settings.php:184
+msgid "Refresh lists"
+msgstr "Actualiser les listes"
+
+#: templates/admin/settings.php:192
+msgid "Company"
+msgstr "Société"
+
+#: templates/admin/settings.php:195
+msgid "Choose a company"
+msgstr "Choisissez une société"
+
+#: templates/admin/settings.php:201
+msgid "The departments load as soon as you choose."
+msgstr "Les départements se chargent dès votre choix."
+
+#: templates/admin/settings.php:204
+msgid "Department"
+msgstr "Département"
+
+#: templates/admin/settings.php:211
+msgid "Choose \"Entire company\" for all stories."
+msgstr "Choisissez « Toute la société » pour toutes les stories."
+
+#: templates/admin/settings.php:221
+msgid "How and when new stories come in."
+msgstr "Comment et quand les nouvelles stories arrivent."
+
+#: templates/admin/settings.php:225
+msgid "Status of new stories"
+msgstr "Statut des nouvelles stories"
+
+#: templates/admin/settings.php:227
+msgid "Draft, review first"
+msgstr "Brouillon, à vérifier d’abord"
+
+#: templates/admin/settings.php:227
+msgid "Publish immediately"
+msgstr "Publier immédiatement"
+
+#: templates/admin/settings.php:234
+msgid "As a draft, you can check each story before it goes live."
+msgstr "En brouillon, vous pouvez vérifier chaque story avant sa mise en ligne."
+
+#: templates/admin/settings.php:239
+msgid "Import automatically"
+msgstr "Importer automatiquement"
+
+#: templates/admin/settings.php:240
+msgid "New stories are fetched in the background."
+msgstr "Les nouvelles stories sont récupérées en arrière-plan."
+
+#: templates/admin/settings.php:247
+msgid "How often"
+msgstr "Fréquence"
+
+#: templates/admin/settings.php:255
+msgid "Next import:"
+msgstr "Prochaine importation :"
+
+#: templates/admin/settings.php:260
+msgid "Fetches new stories right away, regardless of the schedule."
+msgstr "Récupère immédiatement les nouvelles stories, indépendamment de la planification."
+
+#: templates/admin/settings.php:268
+msgid "How stories appear on your site."
+msgstr "Comment les stories apparaissent sur votre site."
+
+#: templates/admin/settings.php:273
+msgid "Play videos automatically"
+msgstr "Lire les vidéos automatiquement"
+
+#: templates/admin/settings.php:274
+msgid "Videos start muted as soon as the story comes into view."
+msgstr "Les vidéos démarrent sans le son dès que la story apparaît à l’écran."
+
+#: templates/admin/settings.php:281
+msgid "URL slug"
+msgstr "Slug d’URL"
+
+#: templates/admin/settings.php:288
+msgid "Stories are at"
+msgstr "Les stories se trouvent sur"
+
+#: templates/admin/settings.php:290
+msgid "Links to the old slug stop working after a change."
+msgstr "Les liens vers l’ancien slug ne fonctionnent plus après une modification."
+
+#: templates/admin/settings.php:298
+msgid "Unsaved changes"
+msgstr "Modifications non enregistrées"
+
+#: templates/admin/settings.php:299
+msgid "Cancel"
+msgstr "Annuler"
+
+#: templates/admin/settings.php:300
+msgid "Save changes"
+msgstr "Enregistrer les modifications"
+
+#. translators: %s: Author name.
+#: templates/parts/author-line.php:17
+#: templates/parts/story-card.php:33
+#: templates/parts/story-feature.php:31
+#, php-format
+msgid "Video by %s"
+msgstr "Vidéo de %s"
+
+#: templates/parts/pagination.php:13
+msgid "Pagination"
+msgstr "Pagination"
+
+#: templates/parts/story-archive.php:14
+msgid "Video stories"
+msgstr "Stories vidéo"
+
+#: templates/parts/story-archive.php:20
+msgid "No stories found."
+msgstr "Aucune story trouvée."
+
+#: templates/parts/story-card.php:25
+msgid "Portrait"
+msgstr "Portrait"
+
+#: templates/parts/story-feature.php:20
+msgid "Latest"
+msgstr "La plus récente"
+
+#: templates/parts/story-related.php:18
+msgid "More stories"
+msgstr "Plus de stories"
+
+#: YourStoryz.php:38
+msgid "YourStoryz requires PHP 8.3 or higher and has not been loaded."
+msgstr "YourStoryz nécessite PHP 8.3 ou supérieur et n’a pas été chargé."
+
+#: YourStoryz.php:46
+msgid "YourStoryz is missing its dependencies; run composer install."
+msgstr "Il manque des dépendances à YourStoryz ; exécutez composer install."
+
+#: blocks/stories/editor.js:37
+msgid "All tags"
+msgstr "Toutes les étiquettes"
+
+#: blocks/stories/editor.js:53
+msgid "Number of stories"
+msgstr "Nombre de stories"
+
+#: blocks/stories/editor.js:62
+msgid "Columns"
+msgstr "Colonnes"
+
+#: blocks/stories/editor.js:71
+msgid "Tag"
+msgstr "Étiquette"
+
+#: blocks/stories/editor.js:79
+msgid "Show link to all stories"
+msgstr "Afficher le lien vers toutes les stories"
+
+#: blocks/story/editor.js:120
+msgid "Choose a story"
+msgstr "Choisissez une story"
+
+#: blocks/stories/block.json
+msgctxt "block title"
+msgid "Stories overview"
+msgstr "Vue d’ensemble des stories"
+
+#: blocks/stories/block.json
+msgctxt "block description"
+msgid "Shows a grid of the latest stories."
+msgstr "Affiche une grille des stories les plus récentes."
+
+#: blocks/story-page/block.json
+msgctxt "block title"
+msgid "Story page"
+msgstr "Page de story"
+
+#: blocks/story-page/block.json
+msgctxt "block description"
+msgid "Shows the current story or the story overview in the plugin's templates."
+msgstr "Affiche la story actuelle ou la vue d’ensemble des stories dans les modèles de l’extension."
+
+#: blocks/story/block.json
+msgctxt "block title"
+msgid "Story"
+msgstr "Story"
+
+#: blocks/story/block.json
+msgctxt "block description"
+msgid "Shows one chosen story with its video, title and content."
+msgstr "Affiche une story choisie avec sa vidéo, son titre et son contenu."
+
+#: blocks/video/block.json
+msgctxt "block title"
+msgid "Story video"
+msgstr "Vidéo de la story"
+
+#: blocks/video/block.json
+msgctxt "block description"
+msgid "Shows the video of the current story."
+msgstr "Affiche la vidéo de la story actuelle."
