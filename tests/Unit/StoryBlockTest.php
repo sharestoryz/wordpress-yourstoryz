@@ -103,7 +103,7 @@ it('shows a notice in the editor for a password protected story', function () {
     $GLOBALS['yourstoryz_posts'][12] = yourstoryzStoryPost(12, ['post_password' => 'geheim']);
 
     expect(yourstoryzStoryBlock(true)->render(['storyId' => 12]))
-        ->toBe('<div class="wp-block-yourstoryz-story"><p>Deze story is met een wachtwoord beveiligd.</p></div>')
+        ->toBe('<div class="wp-block-yourstoryz-story"><p>This story is password protected.</p></div>')
         ->not->toContain('Inhoud 12');
 });
 
@@ -134,7 +134,7 @@ it('escapes the title', function () {
 
 it('shows a notice in the editor for an invalid story', function () {
     expect(yourstoryzStoryBlock(true)->render(['storyId' => 999]))
-        ->toBe('<div class="wp-block-yourstoryz-story"><p>Deze story bestaat niet of is niet gepubliceerd.</p></div>');
+        ->toBe('<div class="wp-block-yourstoryz-story"><p>This story does not exist or is not published.</p></div>');
 });
 
 it('does not render a story inside its own content', function () {

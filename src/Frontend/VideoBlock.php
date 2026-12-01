@@ -40,7 +40,7 @@ final class VideoBlock
         }
 
         return '<div style="display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;width:100%;box-sizing:border-box;border:2px dashed currentColor;background:color-mix(in srgb, currentColor 10%, transparent)">'
-            .esc_html(__('Story-video', 'yourstoryz'))
+            .esc_html(__('Story video', 'yourstoryz'))
             .'</div>';
     }
 

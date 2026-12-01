@@ -127,7 +127,7 @@ it('renders an empty text without stories', function () {
     WP_Query::$stories = [];
 
     expect(yourstoryzStoriesBlock()->render())
-        ->toContain('<p>Er zijn nog geen stories.</p>')
+        ->toContain('<p>There are no stories yet.</p>')
         ->not->toContain('<article')
         ->not->toContain('ys:grid ');
 });

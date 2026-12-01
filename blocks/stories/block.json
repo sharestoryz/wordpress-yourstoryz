@@ -2,10 +2,10 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "yourstoryz/stories",
-  "title": "Stories-overzicht",
+  "title": "Stories overview",
   "category": "widgets",
   "icon": "grid-view",
-  "description": "Toont een raster met de nieuwste stories.",
+  "description": "Shows a grid of the latest stories.",
   "textdomain": "yourstoryz",
   "attributes": {
     "count": {

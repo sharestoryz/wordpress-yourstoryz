@@ -44,7 +44,7 @@ final class PreviewPage
 
         if ($source instanceof Source) {
             $this->catalog->refresh($source);
-            $this->notices->flash('success', __('Voorbeeld vernieuwd.', 'yourstoryz'));
+            $this->notices->flash('success', __('Preview refreshed.', 'yourstoryz'));
         }
 
         $this->adminAction->redirect(self::SLUG);
@@ -59,7 +59,7 @@ final class PreviewPage
 
         if ($result instanceof ImportResult) {
             $summary = sprintf(
-                __('%1$d aangemaakt, %2$d overgeslagen, %3$d mislukt', 'yourstoryz'),
+                /* translators: 1: Number of created stories, 2: Number of skipped stories, 3: Number of failed stories. */ __('%1$d created, %2$d skipped, %3$d failed', 'yourstoryz'),
                 $result->created,
                 $result->skipped,
                 $result->failed,
@@ -72,10 +72,10 @@ final class PreviewPage
             );
         } else {
             $this->notices->flash('error', match ($outcome['status']) {
-                ImportRunner::STATUS_LOCKED => __('Import loopt al', 'yourstoryz'),
-                ImportRunner::STATUS_NO_TOKEN => __('Er is geen token ingesteld; er is niets geïmporteerd.', 'yourstoryz'),
-                ImportRunner::STATUS_NO_SOURCE => __('Er is nog geen bron gekozen; er is niets geïmporteerd.', 'yourstoryz'),
-                default => sprintf(__('Import mislukt: %s', 'yourstoryz'), $outcome['message']),
+                ImportRunner::STATUS_LOCKED => __('An import is already running', 'yourstoryz'),
+                ImportRunner::STATUS_NO_TOKEN => __('No token is set; nothing was imported.', 'yourstoryz'),
+                ImportRunner::STATUS_NO_SOURCE => __('No source has been chosen yet; nothing was imported.', 'yourstoryz'),
+                default => sprintf(/* translators: %s: Error message. */ __('Import failed: %s', 'yourstoryz'), $outcome['message']),
             });
         }
 
@@ -90,7 +90,7 @@ final class PreviewPage
             return;
         }
 
-        echo '<div class="wrap"><h1>'.esc_html__('Voorbeeld', 'yourstoryz').'</h1>';
+        echo '<div class="wrap"><h1>'.esc_html__('Preview', 'yourstoryz').'</h1>';
         $this->notices->render();
 
         $source = $this->source->source();
@@ -98,9 +98,9 @@ final class PreviewPage
         if (! $source instanceof Source) {
             printf(
                 '<p>%s <a href="%s">%s</a></p></div>',
-                esc_html__('Er is nog geen bron gekozen.', 'yourstoryz'),
+                esc_html__('No source has been chosen yet.', 'yourstoryz'),
                 esc_url(add_query_arg('page', Menu::SLUG, admin_url('admin.php'))),
-                esc_html__('Kies een bron bij Instellingen', 'yourstoryz'),
+                esc_html__('Choose a source under Settings', 'yourstoryz'),
             );
 
             return;
@@ -117,29 +117,29 @@ final class PreviewPage
         printf(
             '<p>%s</p>',
             esc_html(sprintf(
-                __('%1$d video-stories · %2$d media-stories overgeslagen', 'yourstoryz'),
+                /* translators: 1: Number of video stories, 2: Number of skipped media stories. */ __('%1$d video stories · %2$d media stories skipped', 'yourstoryz'),
                 count($result['stories']),
                 $result['skipped'],
             )),
         );
 
         $this->adminAction->formOpen(self::ACTION_REFRESH);
-        submit_button(__('Vernieuwen', 'yourstoryz'), 'secondary');
+        submit_button(__('Refresh', 'yourstoryz'), 'secondary');
         echo '</form>';
 
         $this->adminAction->formOpen(self::ACTION_IMPORT);
-        submit_button(__('Nu importeren', 'yourstoryz'));
+        submit_button(__('Import now', 'yourstoryz'));
         echo '</form>';
 
         echo '<div style="overflow-x:auto"><table class="widefat striped"><thead><tr>';
 
         $headings = [
             '',
-            __('Titel', 'yourstoryz'),
-            __('Oriëntatie', 'yourstoryz'),
-            __('Talen', 'yourstoryz'),
-            __('Auteur', 'yourstoryz'),
-            __('Bijgewerkt', 'yourstoryz'),
+            __('Title', 'yourstoryz'),
+            __('Orientation', 'yourstoryz'),
+            __('Languages', 'yourstoryz'),
+            __('Author', 'yourstoryz'),
+            __('Updated', 'yourstoryz'),
         ];
 
         foreach ($headings as $heading) {
@@ -170,9 +170,9 @@ final class PreviewPage
         ));
 
         $orientation = match ($story->video->orientation) {
-            'horizontal' => __('horizontaal', 'yourstoryz'),
-            'vertical' => __('verticaal', 'yourstoryz'),
-            null => __('onbekend', 'yourstoryz'),
+            'horizontal' => __('horizontal', 'yourstoryz'),
+            'vertical' => __('vertical', 'yourstoryz'),
+            null => __('unknown', 'yourstoryz'),
             default => $story->video->orientation,
         };
 
@@ -183,8 +183,8 @@ final class PreviewPage
             $thumbnail,
             esc_html($story->title),
             esc_html($orientation),
-            esc_html($languages === '' ? __('geen teksten', 'yourstoryz') : $languages),
-            esc_html($story->author ?? __('onbekend', 'yourstoryz')),
+            esc_html($languages === '' ? __('no texts', 'yourstoryz') : $languages),
+            esc_html($story->author ?? __('unknown', 'yourstoryz')),
             esc_html($timestamp ? wp_date('d-m-Y H:i', $timestamp) : $story->updatedAt),
         );
     }

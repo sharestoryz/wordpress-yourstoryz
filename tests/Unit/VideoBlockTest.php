@@ -74,20 +74,20 @@ it('renders a placeholder in the editor without a post', function () {
 
     expect(yourstoryzVideoBlock(true)->render([], '', yourstoryzBlockWithContext([])))
         ->toContain('aspect-ratio:16/9')
-        ->toContain('Story-video')
+        ->toContain('Story video')
         ->not->toContain('<video');
 });
 
 it('renders a placeholder in the editor without a video url', function () {
     yourstoryzWpState(['meta' => []]);
 
-    expect(yourstoryzVideoBlock(true)->render([], '', yourstoryzBlockWithContext(['postId' => 12])))->toContain('Story-video');
+    expect(yourstoryzVideoBlock(true)->render([], '', yourstoryzBlockWithContext(['postId' => 12])))->toContain('Story video');
 });
 
 it('renders the real video in the editor when there is one', function () {
     expect(yourstoryzVideoBlock(true)->render([], '', yourstoryzBlockWithContext(['postId' => 12])))
         ->toContain('<video ')
-        ->not->toContain('Story-video');
+        ->not->toContain('Story video');
 });
 
 it('follows the autoplay setting', function () {

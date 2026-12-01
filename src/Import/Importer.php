@@ -57,7 +57,7 @@ final class Importer
             try {
                 $drafts = $this->planner->plan($story);
             } catch (Throwable $throwable) {
-                $this->fail(sprintf(__('Story %d: %s', 'yourstoryz'), $story->id, $throwable->getMessage()));
+                $this->fail(sprintf(/* translators: 1: Story ID, 2: Error message. */ __('Story %1$d: %2$s', 'yourstoryz'), $story->id, $throwable->getMessage()));
 
                 continue;
             }
@@ -84,7 +84,7 @@ final class Importer
             $postId = wp_insert_post(wp_slash($this->postArguments($draft)), true);
 
             if ($postId instanceof WP_Error) {
-                $this->fail(sprintf(__('Story %d (%s): %s', 'yourstoryz'), $story->id, $draft->lang, $postId->get_error_message()));
+                $this->fail(sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): %3$s', 'yourstoryz'), $story->id, $draft->lang, $postId->get_error_message()));
 
                 return;
             }
@@ -95,12 +95,12 @@ final class Importer
             $termResult = wp_set_post_terms($postId, $draft->tags, 'post_tag');
 
             if ($termResult instanceof WP_Error) {
-                $this->messages[] = sprintf(__('Story %d (%s): tags niet opgeslagen: %s', 'yourstoryz'), $story->id, $draft->lang, $termResult->get_error_message());
+                $this->messages[] = sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): tags not saved: %3$s', 'yourstoryz'), $story->id, $draft->lang, $termResult->get_error_message());
             }
 
             $this->attachThumbnail($story, $draft, $postId);
         } catch (Throwable $throwable) {
-            $this->fail(sprintf(__('Story %d (%s): %s', 'yourstoryz'), $story->id, $draft->lang, $throwable->getMessage()));
+            $this->fail(sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): %3$s', 'yourstoryz'), $story->id, $draft->lang, $throwable->getMessage()));
         }
     }
 
@@ -161,7 +161,7 @@ final class Importer
         }
 
         if ($attachmentId instanceof WP_Error) {
-            $this->messages[] = sprintf(__('Story %d (%s): thumbnail niet opgehaald: %s', 'yourstoryz'), $story->id, $draft->lang, $attachmentId->get_error_message());
+            $this->messages[] = sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): thumbnail not downloaded: %3$s', 'yourstoryz'), $story->id, $draft->lang, $attachmentId->get_error_message());
 
             return null;
         }

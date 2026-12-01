@@ -91,10 +91,10 @@ final class Settings
     public static function importIntervals(): array
     {
         return [
-            'hourly' => __('Elk uur', 'yourstoryz'),
-            'twicedaily' => __('Twee keer per dag', 'yourstoryz'),
-            'daily' => __('Dagelijks', 'yourstoryz'),
-            'weekly' => __('Wekelijks', 'yourstoryz'),
+            'hourly' => __('Hourly', 'yourstoryz'),
+            'twicedaily' => __('Twice daily', 'yourstoryz'),
+            'daily' => __('Daily', 'yourstoryz'),
+            'weekly' => __('Weekly', 'yourstoryz'),
         ];
     }
 

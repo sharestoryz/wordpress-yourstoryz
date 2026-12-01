@@ -9,7 +9,7 @@ final class AdminAction
     public function authorize(string $action): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('Je hebt geen toegang tot deze pagina.', 'yourstoryz'), '', ['response' => 403]);
+            wp_die(esc_html__('Sorry, you are not allowed to access this page.', 'yourstoryz'), '', ['response' => 403]);
         }
 
         check_admin_referer($action);

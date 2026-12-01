@@ -419,7 +419,7 @@ it('shows the notice once to administrators', function () {
     $second = ob_get_clean();
 
     expect($first)->toContain('notice-warning')
-        ->toContain('<a href="https://site.test/wp-admin/admin.php?page=yourstoryz">YourStoryz-instellingenpagina</a>')
+        ->toContain('<a href="https://site.test/wp-admin/admin.php?page=yourstoryz">YourStoryz settings page</a>')
         ->and($second)->toBe('');
 });
 
@@ -432,8 +432,8 @@ it('shows a separate text for a failed step', function () {
     ($this->upgrader)()->renderNotice();
     $html = ob_get_clean();
 
-    expect($html)->toContain('kon niet alle instellingen')
-        ->not->toContain('bedrijf of afdeling')
+    expect($html)->toContain('could not carry over all settings')
+        ->not->toContain('company or department choice')
         ->toContain('page=yourstoryz');
 });
 

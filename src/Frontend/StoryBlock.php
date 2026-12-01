@@ -40,13 +40,13 @@ final class StoryBlock
 
         if (! $story instanceof WP_Post || $story->post_type !== PostType::NAME || $story->post_status !== 'publish') {
             return $this->isEditing()
-                ? $this->wrap('<p>'.esc_html__('Deze story bestaat niet of is niet gepubliceerd.', 'yourstoryz').'</p>')
+                ? $this->wrap('<p>'.esc_html__('This story does not exist or is not published.', 'yourstoryz').'</p>')
                 : '';
         }
 
         if (post_password_required($story)) {
             return $this->isEditing()
-                ? $this->wrap('<p>'.esc_html__('Deze story is met een wachtwoord beveiligd.', 'yourstoryz').'</p>')
+                ? $this->wrap('<p>'.esc_html__('This story is password protected.', 'yourstoryz').'</p>')
                 : '';
         }
 

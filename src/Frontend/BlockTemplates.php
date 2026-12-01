@@ -27,14 +27,14 @@ final class BlockTemplates
         }
 
         register_block_template('yourstoryz//single-'.PostType::NAME, [
-            'title' => __('Enkele story', 'yourstoryz'),
-            'description' => __('Toont één story met video, inhoud en tags.', 'yourstoryz'),
+            'title' => __('Single story', 'yourstoryz'),
+            'description' => __('Shows one story with its video, content and tags.', 'yourstoryz'),
             'content' => $this->markup('single-'.PostType::NAME),
         ]);
 
         register_block_template('yourstoryz//archive-'.PostType::NAME, [
-            'title' => __('Story-overzicht', 'yourstoryz'),
-            'description' => __('Toont alle stories in een raster.', 'yourstoryz'),
+            'title' => __('Story overview', 'yourstoryz'),
+            'description' => __('Shows all stories in a grid.', 'yourstoryz'),
             'content' => $this->markup('archive-'.PostType::NAME),
         ]);
     }

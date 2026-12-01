@@ -100,7 +100,7 @@
 					null,
 					el(
 						PanelBody,
-						{ title: __( 'Instellingen', 'yourstoryz' ) },
+						{ title: __( 'Settings', 'yourstoryz' ) },
 						el( StoryPicker, { value: storyId, onChange: setStoryId } )
 					)
 				),
@@ -117,7 +117,7 @@
 								{
 									icon: 'format-video',
 									label: __( 'Story', 'yourstoryz' ),
-									instructions: __( 'Kies een story', 'yourstoryz' ),
+									instructions: __( 'Choose a story', 'yourstoryz' ),
 								},
 								el( StoryPicker, { value: storyId, onChange: setStoryId } )
 						  )

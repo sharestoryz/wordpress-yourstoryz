@@ -27,9 +27,10 @@ final class ApiException extends RuntimeException
     public function userMessage(): string
     {
         return match ($this->kind) {
-            self::KIND_UNAUTHORIZED => 'Token ongeldig',
-            self::KIND_UNREACHABLE => 'YourStoryz niet bereikbaar',
-            default => 'Fout '.$this->status,
+            self::KIND_UNAUTHORIZED => __('Invalid token', 'yourstoryz'),
+            self::KIND_UNREACHABLE => __('YourStoryz is unreachable', 'yourstoryz'),
+            /* translators: %d: HTTP status code. */
+            default => sprintf(__('Error %d', 'yourstoryz'), $this->status),
         };
     }
 }

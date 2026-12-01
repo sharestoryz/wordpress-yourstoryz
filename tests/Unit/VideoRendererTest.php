@@ -102,7 +102,7 @@ it('adds a play button and loads its script while autoplay is off', function () 
     $html = (new VideoRenderer)->render('https://cdn.test/a.mp4', null);
 
     expect($html)->toStartWith('<div class="ys-video ys:relative" data-ys-video><video ')
-        ->toContain('<button type="button" class="ys-video__play" data-ys-play hidden aria-label="Video afspelen">')
+        ->toContain('<button type="button" class="ys-video__play" data-ys-play hidden aria-label="Play video">')
         ->and($scripts)->toBe(['yourstoryz-video']);
 });
 

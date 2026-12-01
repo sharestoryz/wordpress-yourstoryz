@@ -10,7 +10,7 @@ if ($args['links'] === []) {
     return;
 }
 ?>
-<nav class="ys-pagination ys:mt-16 ys:flex ys:flex-wrap ys:items-center ys:justify-center ys:gap-1.5" aria-label="<?php echo esc_attr__('Paginering', 'yourstoryz'); ?>">
+<nav class="ys-pagination ys:mt-16 ys:flex ys:flex-wrap ys:items-center ys:justify-center ys:gap-1.5" aria-label="<?php echo esc_attr__('Pagination', 'yourstoryz'); ?>">
     <?php foreach ($args['links'] as $link) {
         echo wp_kses_post($link);
     } ?>
