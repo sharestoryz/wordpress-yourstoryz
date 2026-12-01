@@ -84,7 +84,7 @@ beforeEach(function () {
         GetDepartments::class => MockResponse::make(['data' => [['id' => 5, 'name' => 'CES']]]),
     ];
     $this->requests = 0;
-    $this->upgrader = function (?array $mocks = null, string $version = '3.0.0') {
+    $this->upgrader = function (?array $mocks = null, string $version = '2.1.0') {
         $mocks ??= $this->mocks;
         $settings = new Settings;
         $gateways = new GatewayProvider($settings, fn (string $token) => new Gateway($token, function (string $token) use ($mocks) {
@@ -115,9 +115,9 @@ it('only updates the db version while it is below the plugin version', function 
 
     expect($this->store['yourstoryz_db_version'])->toBe($expected);
 })->with([
-    'older' => ['2.9.0', '3.0.0'],
-    'current' => ['3.0.0', '3.0.0'],
-    'newer' => ['3.1.0', '3.1.0'],
+    'older' => ['2.0.1', '2.1.0'],
+    'current' => ['2.1.0', '2.1.0'],
+    'newer' => ['2.2.0', '2.2.0'],
 ]);
 
 it('carries legacy options over on the first run only', function () {
@@ -126,7 +126,7 @@ it('carries legacy options over on the first run only', function () {
     ($this->upgrader)()->maybeRun();
 
     expect($this->store['yourstoryz_token'])->toBe('abc')
-        ->and($this->store['yourstoryz_db_version'])->toBe('3.0.0');
+        ->and($this->store['yourstoryz_db_version'])->toBe('2.1.0');
 });
 
 it('is idempotent', function () {
@@ -146,7 +146,7 @@ it('is idempotent', function () {
 it('only sets the db version on a fresh install', function () {
     ($this->upgrader)()->maybeRun();
 
-    expect($this->store)->toBe(['yourstoryz_db_version' => '3.0.0'])
+    expect($this->store)->toBe(['yourstoryz_db_version' => '2.1.0'])
         ->and($this->cleared)->toBe([])
         ->and($this->scheduled)->toBe([])
         ->and($this->requests)->toBe(0);
@@ -218,7 +218,7 @@ it('leaves the source empty with a notice when the department is not found', fun
 
     expect($this->store)->not->toHaveKey('yourstoryz_source')
         ->and($this->store['yourstoryz_upgrade_notice'])->toBe('source')
-        ->and($this->store['yourstoryz_db_version'])->toBe('3.0.0')
+        ->and($this->store['yourstoryz_db_version'])->toBe('2.1.0')
         ->and($this->store['yourstoryz_token'])->toBe('abc');
 });
 
@@ -229,7 +229,7 @@ it('leaves the source empty with a notice and still finishes on an API error', f
 
     expect($this->store)->not->toHaveKey('yourstoryz_source')
         ->and($this->store['yourstoryz_upgrade_notice'])->toBe('source')
-        ->and($this->store['yourstoryz_db_version'])->toBe('3.0.0')
+        ->and($this->store['yourstoryz_db_version'])->toBe('2.1.0')
         ->and($this->cleared)->toContain('yourstoryz_cron_event', 'yourstoryz_api_fetch');
 });
 
@@ -334,7 +334,7 @@ it('still writes the db version and a notice when a step throws', function () {
 
     ($this->upgrader)()->maybeRun();
 
-    expect($this->store['yourstoryz_db_version'])->toBe('3.0.0')
+    expect($this->store['yourstoryz_db_version'])->toBe('2.1.0')
         ->and($this->store['yourstoryz_upgrade_notice'])->toBe('failed')
         ->and($this->store['yourstoryz_token'])->toBe('abc')
         ->and($this->store)->not->toHaveKey('yourstoryz_upgrade_lock');
@@ -354,25 +354,25 @@ it('takes over a stale lock and releases it afterwards', function () {
 
     ($this->upgrader)()->maybeRun();
 
-    expect($this->store['yourstoryz_db_version'])->toBe('3.0.0')
+    expect($this->store['yourstoryz_db_version'])->toBe('2.1.0')
         ->and($this->store['yourstoryz_token'])->toBe('abc')
         ->and($this->store)->not->toHaveKey('yourstoryz_upgrade_lock');
 });
 
 it('does not carry legacy options over again on a later version bump', function () {
     $this->store = [
-        'yourstoryz_db_version' => '3.0.0',
+        'yourstoryz_db_version' => '2.1.0',
         'yourstoryz_autoplay' => '0',
         'yourstoryz_plugin_autoplay' => '1',
         'yourstoryz_plugin_change_token' => 'abc',
         'yourstoryz_enable_cron' => '1',
     ];
 
-    ($this->upgrader)(null, '3.0.1')->maybeRun();
+    ($this->upgrader)(null, '2.1.1')->maybeRun();
 
     expect($this->store['yourstoryz_autoplay'])->toBe('0')
         ->and($this->store)->not->toHaveKey('yourstoryz_token')
-        ->and($this->store['yourstoryz_db_version'])->toBe('3.0.1')
+        ->and($this->store['yourstoryz_db_version'])->toBe('2.1.1')
         ->and($this->cleared)->toBe([])
         ->and($this->scheduled)->toBe([]);
 });
