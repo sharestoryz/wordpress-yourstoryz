@@ -19,6 +19,7 @@ function yourstoryzBlockContext(bool $blockTheme, bool $single, bool $loop, bool
         'in_loop' => $loop,
         'main_query' => $main,
     ]);
+    Functions\when('post_password_required')->justReturn(false);
 }
 
 it('hooks the registration and the content fallback', function () {
@@ -65,6 +66,13 @@ it('prepends the video on a singular story in a block theme without template sup
     expect(yourstoryzBlockTemplates(false)->prependVideo('<p>Body</p>'))
         ->toStartWith('<div class="ys-video')
         ->toEndWith('<p>Body</p>');
+});
+
+it('does not prepend the video of a password-protected story', function () {
+    yourstoryzBlockContext(true, true, true, true);
+    Functions\when('post_password_required')->justReturn(true);
+
+    expect(yourstoryzBlockTemplates(false)->prependVideo('<p>Body</p>'))->toBe('<p>Body</p>');
 });
 
 it('does not prepend when the block template is active', function () {

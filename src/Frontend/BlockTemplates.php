@@ -45,7 +45,7 @@ final class BlockTemplates
             return $content;
         }
 
-        if (! is_singular(PostType::NAME) || ! in_the_loop() || ! is_main_query()) {
+        if (! is_singular(PostType::NAME) || ! in_the_loop() || ! is_main_query() || post_password_required()) {
             return $content;
         }
 
