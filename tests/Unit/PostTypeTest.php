@@ -114,3 +114,50 @@ it('unregisters the type and flushes rewrite rules on deactivation', function ()
 
     expect($calls)->toBe(['unregister:yourstoryz_story', 'flush']);
 });
+
+function yourstoryzQuery(bool $main, bool $tag, mixed $postType = ''): WP_Query
+{
+    $query = Mockery::mock(WP_Query::class);
+    $query->shouldReceive('is_main_query')->andReturn($main);
+    $query->shouldReceive('is_tag')->andReturn($tag);
+    $query->shouldReceive('get')->with('post_type')->andReturn($postType);
+
+    return $query;
+}
+
+it('hooks the tag archive query on pre_get_posts', function () {
+    Actions\expectAdded('pre_get_posts')->once();
+
+    (new PostType)->register();
+
+    $this->addToAssertionCount(1);
+});
+
+it('adds stories next to posts on the main tag archive query', function (mixed $existing, array $expected) {
+    Functions\when('is_admin')->justReturn(false);
+    $query = yourstoryzQuery(true, true, $existing);
+    $query->shouldReceive('set')->once()->with('post_type', $expected);
+
+    (new PostType)->includeStoriesInTagArchive($query);
+
+    $this->addToAssertionCount(1);
+})->with([
+    'empty' => ['', ['post', 'yourstoryz_story']],
+    'single type' => ['page', ['page', 'yourstoryz_story']],
+    'list' => [['post', 'page'], ['post', 'page', 'yourstoryz_story']],
+    'already there' => [['post', 'yourstoryz_story'], ['post', 'yourstoryz_story']],
+]);
+
+it('leaves admin, secondary and non-tag queries untouched', function (bool $admin, bool $main, bool $tag) {
+    Functions\when('is_admin')->justReturn($admin);
+    $query = yourstoryzQuery($main, $tag);
+    $query->shouldNotReceive('set');
+
+    (new PostType)->includeStoriesInTagArchive($query);
+
+    $this->addToAssertionCount(1);
+})->with([
+    'admin' => [true, true, true],
+    'secondary query' => [false, false, true],
+    'not a tag archive' => [false, true, false],
+]);

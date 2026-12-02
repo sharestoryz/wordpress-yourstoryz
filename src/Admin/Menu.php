@@ -16,7 +16,17 @@ final class Menu
     public function register(): void
     {
         // Priority 9: WordPress adds post type submenus at 10 and the first submenu becomes the top-level link.
+        // The top level is open to editors; Settings and Preview stay manage_options, so editors land on Stories.
         add_action('admin_menu', [$this, 'addMenu'], 9);
+        add_action('admin_menu', [$this, 'hideEditorLanding'], 11);
+    }
+
+    /** Without Settings access WordPress adds a bare top-level submenu that opens the Settings page; drop it so editors land on Stories. */
+    public function hideEditorLanding(): void
+    {
+        if (! current_user_can('manage_options')) {
+            remove_submenu_page(self::SLUG, self::SLUG);
+        }
     }
 
     public function addMenu(): void
@@ -24,7 +34,7 @@ final class Menu
         add_menu_page(
             'YourStoryz',
             'YourStoryz',
-            'manage_options',
+            'edit_posts',
             self::SLUG,
             [$this->settingsPage, 'render'],
             'dashicons-video-alt3',
