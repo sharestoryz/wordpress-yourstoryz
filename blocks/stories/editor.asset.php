@@ -7,6 +7,7 @@ return [
         'wp-blocks',
         'wp-components',
         'wp-element',
+        'wp-html-entities',
         'wp-i18n',
         'wp-server-side-render',
     ],
