@@ -29,6 +29,7 @@ function yourstoryzBlockWithContext(array $context): WP_Block
 beforeEach(function () {
     Functions\when('esc_html')->returnArg();
     Functions\when('get_option')->justReturn('0');
+    Functions\when('post_password_required')->justReturn(false);
     yourstoryzWpState([
         'meta' => ['_ysz_video_url' => 'https://cdn.test/a.mp4', '_ysz_orientation' => 'vertical'],
         'thumbnail' => 'https://cdn.test/p.jpg',
@@ -55,6 +56,12 @@ it('renders the video of the post in the block context', function () {
     $html = yourstoryzVideoBlock()->render([], '', yourstoryzBlockWithContext(['postId' => 12]));
 
     expect($html)->toContain('<video ')->toContain('ys:aspect-9/16')->toContain('poster="https://cdn.test/p.jpg"');
+});
+
+it('renders nothing for a password-protected story', function () {
+    Functions\when('post_password_required')->justReturn(true);
+
+    expect(yourstoryzVideoBlock()->render([], '', yourstoryzBlockWithContext(['postId' => 12])))->toBe('');
 });
 
 it('renders nothing on the front end without a post', function () {
@@ -98,6 +105,8 @@ it('follows the autoplay setting', function () {
         ->not->toContain('muted');
 
     Functions\when('get_option')->justReturn('1');
+    Functions\when('get_queried_object_id')->justReturn(12);
+    $GLOBALS['yourstoryz_wp']['singular'] = true;
 
     expect(yourstoryzVideoBlock()->render([], '', yourstoryzBlockWithContext(['postId' => 12])))
         ->toContain('autoplay')

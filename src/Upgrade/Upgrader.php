@@ -11,6 +11,7 @@ use YourStoryz\Import\ImportRunner;
 use YourStoryz\Import\LegacyImports;
 use YourStoryz\Settings;
 use YourStoryz\SourceSettings;
+use YourStoryz\Support\OptionLock;
 
 /**
  * One-shot import of the settings of 1.3.2 and 2.0.x. Activation hooks do not fire on a plugin update, so it runs
@@ -24,7 +25,11 @@ final class Upgrader
 
     public const OPTION_LOCK = 'yourstoryz_upgrade_lock';
 
+    public const TRANSIENT_RETRY = 'yourstoryz_upgrade_retry';
+
     private const LOCK_TTL = 300;
+
+    private const RETRY_DELAY = 5 * 60;
 
     public const LEGACY_TOKEN_132 = 'yourstoryz_plugin_change_token';
 
@@ -82,39 +87,52 @@ final class Upgrader
         add_action('admin_notices', [$this, 'renderNotice']);
     }
 
+    /**
+     * Slug and rewrite rules can differ between versions, so a rewrite flush is queued for PostType to run once on init.
+     * A transient API failure leaves the db version unwritten and backs off, so a timing-out API does not slow every admin page.
+     */
     public function maybeRun(): void
     {
-        if (! $this->needsUpgrade()) {
+        if (! $this->needsUpgrade() || get_transient(self::TRANSIENT_RETRY) !== false) {
             return;
         }
 
-        if (! add_option(self::OPTION_LOCK, time(), '', false)) {
-            if (time() - (int) get_option(self::OPTION_LOCK, 0) < self::LOCK_TTL) {
-                return;
-            }
+        $lock = new OptionLock(self::OPTION_LOCK, self::LOCK_TTL);
 
-            delete_option(self::OPTION_LOCK);
-
-            if (! add_option(self::OPTION_LOCK, time(), '', false)) {
-                return;
-            }
+        if (! $lock->acquire()) {
+            return;
         }
 
         try {
-            if (get_option(self::OPTION_DB_VERSION, false) === false && $this->anyLegacy(self::LEGACY_OPTIONS)) {
-                foreach ($this->legacySteps() as $step) {
-                    try {
-                        $step();
-                    } catch (Throwable $exception) {
-                        add_option(self::OPTION_NOTICE, 'failed', '', false);
-                        error_log('YourStoryz upgrade step failed: '.$exception::class.': '.$exception->getMessage());
+            update_option(Settings::OPTION_FLUSH_REWRITE, '1', true);
+
+            if (get_option(self::OPTION_DB_VERSION, false) === false) {
+                foreach (self::LEGACY_CRON_HOOKS as $hook) {
+                    wp_clear_scheduled_hook($hook);
+                }
+
+                if ($this->anyLegacy(self::LEGACY_OPTIONS)) {
+                    foreach ([$this->migrateToken(...), $this->migrateLegacyImports(...), $this->migrateImportSchedule(...), $this->migrateSource(...)] as $step) {
+                        try {
+                            $step();
+                        } catch (Throwable $exception) {
+                            if ($exception instanceof ApiException && $exception->isTransient()) {
+                                throw $exception;
+                            }
+
+                            add_option(self::OPTION_NOTICE, 'failed', '', false);
+                            error_log('YourStoryz upgrade step failed: '.$exception::class.': '.$exception->getMessage());
+                        }
                     }
                 }
             }
 
             update_option(self::OPTION_DB_VERSION, $this->version);
+        } catch (ApiException $exception) {
+            set_transient(self::TRANSIENT_RETRY, time(), self::RETRY_DELAY);
+            error_log('YourStoryz upgrade postponed, API unavailable: '.$exception->getMessage());
         } finally {
-            delete_option(self::OPTION_LOCK);
+            $lock->release();
         }
     }
 
@@ -143,19 +161,6 @@ final class Upgrader
         return version_compare((string) get_option(self::OPTION_DB_VERSION, '0'), $this->version, '<');
     }
 
-    /**
-     * @return list<callable(): void>
-     */
-    private function legacySteps(): array
-    {
-        return [
-            $this->migrateToken(...),
-            $this->migrateSource(...),
-            $this->migrateImportSchedule(...),
-            $this->migrateLegacyImports(...),
-        ];
-    }
-
     private function migrateToken(): void
     {
         if ($this->settings->hasToken()) {
@@ -171,18 +176,42 @@ final class Upgrader
             return;
         }
 
-        $selection = $this->selection200() ?? $this->selection132();
+        $legacyId = (int) $this->legacy(self::LEGACY_ID_200);
+        $legacyType = $this->legacy(self::LEGACY_TYPE_200);
+        $companyId = $legacyId > 0 && $legacyType === 'Company' ? $legacyId : null;
+        $departmentId = $legacyId > 0 && $legacyType === 'Department' ? $legacyId : null;
 
-        if ($selection === null) {
-            return;
+        if ($companyId === null && $departmentId === null) {
+            if (! $this->anyLegacy(self::LEGACY_OPTIONS_132)) {
+                return;
+            }
+
+            $legacyDepartment = (int) $this->legacy(self::LEGACY_DEPARTMENT_132);
+            $departmentId = $legacyDepartment > 0 ? $legacyDepartment : null;
         }
 
         try {
-            $companyId = $selection['department'] !== null
-                ? $this->companyOfDepartment($selection['department'])
-                : ($selection['company'] ?? $this->onlyCompany());
-            $saved = $companyId !== null && $this->source->save($companyId, $selection['department']);
-        } catch (ApiException) {
+            if ($departmentId !== null) {
+                $companyId = null;
+
+                foreach ($this->source->companies() as $company) {
+                    if (in_array($departmentId, array_column($this->source->departments($company['id']), 'id'), true)) {
+                        $companyId = $company['id'];
+
+                        break;
+                    }
+                }
+            } elseif ($companyId === null) {
+                $companies = $this->source->companies();
+                $companyId = count($companies) === 1 ? $companies[0]['id'] : null;
+            }
+
+            $saved = $companyId !== null && $this->source->save($companyId, $departmentId);
+        } catch (ApiException $exception) {
+            if ($exception->isTransient()) {
+                throw $exception;
+            }
+
             $saved = false;
         }
 
@@ -209,36 +238,21 @@ final class Upgrader
             $this->settings->saveAutoplay($this->legacy(self::LEGACY_AUTOPLAY_132) === '1');
         }
 
-        foreach (self::LEGACY_CRON_HOOKS as $hook) {
-            wp_clear_scheduled_hook($hook);
-        }
-
         ImportRunner::reschedule();
     }
 
+    /**
+     * 2.0.x inserts without a post type, so its imports are plain posts; other plugins also use the generic
+     * reference_id meta key on their own post types.
+     */
     private function migrateLegacyImports(): void
     {
         $processed = get_option(self::LEGACY_PROCESSED_132, []);
         $processed = is_array($processed) ? $processed : [];
 
-        $this->legacyImports->merge(
-            storyIds: $this->referenceIds200(),
-            videoIds: array_keys(is_array($processed['videos'] ?? null) ? $processed['videos'] : []),
-            contentIds: array_keys(is_array($processed['contents'] ?? null) ? $processed['contents'] : []),
-        );
-    }
-
-    /**
-     * Story ids on 2.0.x posts of any status. 2.0.x inserts without a post type, so they are plain posts; other
-     * plugins also use the generic reference_id meta key on their own post types.
-     *
-     * @return list<string>
-     */
-    private function referenceIds200(): array
-    {
         global $wpdb;
 
-        return array_map('strval', (array) $wpdb->get_col($wpdb->prepare(
+        $referenceIds = array_map('strval', (array) $wpdb->get_col($wpdb->prepare(
             "SELECT DISTINCT meta.meta_value
             FROM {$wpdb->postmeta} AS meta
             INNER JOIN {$wpdb->posts} AS posts ON posts.ID = meta.post_id
@@ -246,60 +260,12 @@ final class Upgrader
             self::LEGACY_REFERENCE_META_200,
             'post',
         )));
-    }
 
-    /**
-     * @return array{company: int|null, department: int|null}|null
-     */
-    private function selection200(): ?array
-    {
-        $id = (int) $this->legacy(self::LEGACY_ID_200);
-
-        return match (true) {
-            $id <= 0 => null,
-            $this->legacy(self::LEGACY_TYPE_200) === 'Company' => ['company' => $id, 'department' => null],
-            $this->legacy(self::LEGACY_TYPE_200) === 'Department' => ['company' => null, 'department' => $id],
-            default => null,
-        };
-    }
-
-    /**
-     * @return array{company: int|null, department: int|null}|null
-     */
-    private function selection132(): ?array
-    {
-        if (! $this->anyLegacy(self::LEGACY_OPTIONS_132)) {
-            return null;
-        }
-
-        $department = (int) $this->legacy(self::LEGACY_DEPARTMENT_132);
-
-        return ['company' => null, 'department' => $department > 0 ? $department : null];
-    }
-
-    /**
-     * @throws ApiException
-     */
-    private function companyOfDepartment(int $departmentId): ?int
-    {
-        foreach ($this->source->companies() as $company) {
-            if (in_array($departmentId, array_column($this->source->departments($company['id']), 'id'), true)) {
-                return $company['id'];
-            }
-        }
-
-        return null;
-    }
-
-    private function onlyCompany(): ?int
-    {
-        try {
-            $companies = $this->source->companies();
-        } catch (ApiException) {
-            return null;
-        }
-
-        return count($companies) === 1 ? $companies[0]['id'] : null;
+        $this->legacyImports->merge(
+            storyIds: $referenceIds,
+            videoIds: array_keys(is_array($processed['videos'] ?? null) ? $processed['videos'] : []),
+            contentIds: array_keys(is_array($processed['contents'] ?? null) ? $processed['contents'] : []),
+        );
     }
 
     /**

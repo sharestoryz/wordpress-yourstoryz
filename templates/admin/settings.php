@@ -129,7 +129,7 @@ $steps = [
                         <div class="ys-onboarding__form">
                             <div class="ys-field">
                                 <label class="ys-field__label" for="yourstoryz_token"><?php esc_html_e('API token', 'yourstoryz'); ?></label>
-                                <input class="ys-input" type="password" id="yourstoryz_token" name="yourstoryz_token" value="" autocomplete="off" spellcheck="false" required>
+                                <input class="ys-input" type="password" id="yourstoryz_token" name="yourstoryz_token" value="" autocomplete="new-password" data-1p-ignore data-lpignore="true" spellcheck="false" required>
                                 <p class="ys-field__hint"><?php esc_html_e('We test the connection right after saving.', 'yourstoryz'); ?></p>
                             </div>
                             <button type="submit" class="button button-primary ys-button"><?php esc_html_e('Connect', 'yourstoryz'); ?></button>
@@ -164,7 +164,7 @@ $steps = [
                     <div class="ys-row ys-row--end">
                         <div class="ys-field ys-grow">
                             <label class="ys-field__label" for="yourstoryz_token"><?php esc_html_e('API token', 'yourstoryz'); ?></label>
-                            <input class="ys-input" type="password" id="yourstoryz_token" name="yourstoryz_token" value="" placeholder="<?php echo esc_attr($view['masked']); ?>" autocomplete="off" spellcheck="false">
+                            <input class="ys-input" type="password" id="yourstoryz_token" name="yourstoryz_token" value="" placeholder="<?php echo esc_attr($view['masked']); ?>" autocomplete="new-password" data-1p-ignore data-lpignore="true" spellcheck="false">
                             <p class="ys-field__hint"><?php esc_html_e('Token saved. Paste a new token to replace it.', 'yourstoryz'); ?></p>
                         </div>
                         <button type="submit" class="button ys-button ys-button--secondary" form="ys-test-form"><?php esc_html_e('Test connection', 'yourstoryz'); ?></button>
@@ -186,7 +186,7 @@ $steps = [
                     <?php if ($source['notice'] !== null) { ?>
                         <div class="notice notice-<?php echo esc_attr($source['notice']['type']); ?> inline"><p><?php echo esc_html($source['notice']['message']); ?></p></div>
                     <?php } ?>
-                    <?php if ($source['companies'] !== []) { ?>
+                    <?php if ($source['companies'] !== [] && ! $source['departments_failed']) { ?>
                         <div class="ys-grid-2">
                             <div class="ys-field">
                                 <label class="ys-field__label" for="yourstoryz_company_id"><?php esc_html_e('Company', 'yourstoryz'); ?></label>
@@ -280,13 +280,15 @@ $steps = [
                     <div class="ys-field">
                         <label class="ys-field__label" for="yourstoryz_slug"><?php esc_html_e('URL slug', 'yourstoryz'); ?></label>
                         <div class="ys-affix">
-                            <span class="ys-affix__prefix"><?php echo esc_html(preg_replace('#^https?://#', '', $view['home_url'])); ?></span>
+                            <span class="ys-affix__prefix"><?php echo esc_html(preg_replace('#^https?://#', '', $view['archive_prefix'] ?? home_url('/'))); ?></span>
                             <input class="ys-affix__input" type="text" id="yourstoryz_slug" name="yourstoryz_slug" value="<?php echo esc_attr($view['slug']); ?>" placeholder="<?php echo esc_attr(Settings::DEFAULT_SLUG); ?>" spellcheck="false">
-                            <span class="ys-affix__suffix">/</span>
+                            <?php if ($view['archive_suffix'] !== '') { ?>
+                                <span class="ys-affix__suffix"><?php echo esc_html($view['archive_suffix']); ?></span>
+                            <?php } ?>
                         </div>
                         <p class="ys-field__hint">
                             <?php esc_html_e('Stories are at', 'yourstoryz'); ?>
-                            <a href="<?php echo esc_url($view['home_url'].$view['slug'].'/'); ?>" target="_blank" rel="noopener noreferrer" data-ys-slug-preview data-ys-home="<?php echo esc_attr($view['home_url']); ?>"><?php echo esc_html($view['home_url'].$view['slug'].'/'); ?></a>.
+                            <a href="<?php echo esc_url($view['archive_url']); ?>" target="_blank" rel="noopener noreferrer" data-ys-slug-preview<?php echo $view['archive_prefix'] !== null ? ' data-ys-prefix="'.esc_attr($view['archive_prefix']).'" data-ys-suffix="'.esc_attr($view['archive_suffix']).'"' : ''; ?>><?php echo esc_html($view['archive_url']); ?></a>.
                             <?php esc_html_e('Links to the old slug stop working after a change.', 'yourstoryz'); ?>
                         </p>
                     </div>

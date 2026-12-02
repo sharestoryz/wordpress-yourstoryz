@@ -5,10 +5,6 @@
 @source "../../src/Frontend";
 @source "../../blocks";
 
-/*
- * Story components. Fonts and the text colour come from the theme; the muted text, lines and tints are
- * derived from that text colour so they work on light and dark themes. Themes can override the variables.
- */
 :where(.yourstoryz, .wp-block-yourstoryz-stories, .wp-block-yourstoryz-story, .wp-block-yourstoryz-video) {
     --ys-accent: #171e77;
     --ys-accent-2: #3e7eff;
@@ -94,10 +90,7 @@
     color: #fff;
 }
 
-/*
- * Themes style every button, Twenty Twenty-One with `.site button:not(:hover):not(:active):not(.has-background)`
- * (specificity 0,4,1). Load order only settles ties, so this selector is one step more specific (0,5,1).
- */
+/* The selector is this specific on purpose, to beat the button styles of Twenty Twenty-One. */
 .ys-video button.ys-video__play[data-ys-play][type="button"] {
     position: absolute;
     top: 50%;
@@ -111,14 +104,14 @@
     border: 0;
     border-radius: 999px;
     background: #fff;
-    color: var(--ys-accent);
+    color: var(--ys-accent, #171e77);
     box-shadow: 0 10px 30px rgb(14 18 51 / 0.3);
     cursor: pointer;
     transition: background-color 0.2s, color 0.2s;
 }
 
 .ys-video button.ys-video__play[data-ys-play][type="button"]:is(:hover, :focus-visible) {
-    background: var(--ys-accent-2);
+    background: var(--ys-accent-2, #3e7eff);
     color: #fff;
 }
 

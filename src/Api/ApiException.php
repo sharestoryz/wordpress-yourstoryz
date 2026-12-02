@@ -24,6 +24,11 @@ final class ApiException extends RuntimeException
         parent::__construct($message, $status, $previous);
     }
 
+    public function isTransient(): bool
+    {
+        return $this->kind === self::KIND_UNREACHABLE || in_array($this->status, [408, 429], true) || $this->status >= 500;
+    }
+
     public function userMessage(): string
     {
         return match ($this->kind) {

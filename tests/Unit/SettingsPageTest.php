@@ -6,8 +6,11 @@ use YourStoryz\Api\Gateway;
 use YourStoryz\Api\GatewayProvider;
 use YourStoryz\Settings;
 use YourStoryz\SourceSettings;
+use YourStoryz\Vendor\Saloon\Exceptions\Request\FatalRequestException;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockClient;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockResponse;
+use YourStoryz\Vendor\Saloon\Http\PendingRequest;
+use YourStoryz\Vendor\YourStoryz\PhpSdk\Requests\Companies\GetDepartments;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\Requests\Users\Me;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\YourStoryz;
 
@@ -78,9 +81,26 @@ beforeEach(function () {
 
         return true;
     });
-    Functions\when('wp_clear_scheduled_hook')->justReturn(1);
-    Functions\when('wp_next_scheduled')->justReturn(false);
-    Functions\when('wp_schedule_event')->justReturn(true);
+    $this->rescheduled = 0;
+    Functions\when('wp_clear_scheduled_hook')->alias(function (): int {
+        $this->rescheduled++;
+
+        return 1;
+    });
+    $this->nextScheduled = false;
+    $this->scheduledEvents = 0;
+    Functions\when('wp_next_scheduled')->alias(fn (): int|false => $this->nextScheduled);
+    Functions\when('wp_schedule_event')->alias(function (): bool {
+        $this->scheduledEvents++;
+
+        return true;
+    });
+    Functions\when('wp_get_schedules')->justReturn([
+        'hourly' => ['interval' => 3600],
+        'twicedaily' => ['interval' => 43200],
+        'daily' => ['interval' => 86400],
+        'weekly' => ['interval' => 604800],
+    ]);
     Functions\when('admin_url')->returnArg();
     Functions\when('add_query_arg')->justReturn('/redirect');
     Functions\when('wp_safe_redirect')->alias(function (): never {
@@ -125,6 +145,8 @@ it('shows the four steps with the source, the slug preview and the account once 
         ->toContain('<option value="7" selected=\'selected\'>Marketing</option>')
         ->toContain('id="yourstoryz_slug" name="yourstoryz_slug" value="verhalen"')
         ->toContain('>https://site.test/verhalen/</a>')
+        ->toContain('data-ys-prefix="https://site.test/"')
+        ->toContain('autocomplete="new-password" data-1p-ignore data-lpignore="true"')
         ->toContain('form="ys-disconnect-form"')
         ->toContain('<input type="hidden" name="action" value="yourstoryz_disconnect">')
         ->not->toContain('Connect your YourStoryz account');
@@ -173,16 +195,106 @@ it('looks up the account once for a site that has a token but no verified accoun
         ->and($this->store['yourstoryz_account'])->toBe('Concept7');
 });
 
-it('keeps the warning when the account lookup fails', function () {
+it('keeps the warning when the account lookup fails and remembers the failure for an hour', function () {
     yourstoryzStubRender();
     $this->store += ['yourstoryz_token' => 'secret-token'];
-    Functions\when('get_transient')->alias(fn (string $key): array|false => str_starts_with($key, 'yourstoryz_companies_') ? [] : false);
+    $this->transients = [];
+    Functions\when('get_transient')->alias(fn (string $key): mixed => $this->transients[$key] ?? (str_starts_with($key, 'yourstoryz_companies_') ? [] : false));
+    Functions\when('set_transient')->alias(function (string $key, mixed $value, int $ttl): bool {
+        $this->transients[$key] = [$value, $ttl];
+
+        return true;
+    });
+    $calls = 0;
+    $gateways = new GatewayProvider(new Settings, function (string $token) use (&$calls) {
+        $calls++;
+
+        return yourstoryzGatewayReturning(['message' => 'Unauthenticated.'], 401);
+    });
+    $failedKey = 'yourstoryz_account_failed_'.$gateways->tokenHash();
+
+    $html = yourstoryzRenderSettings($gateways);
+    yourstoryzRenderSettings($gateways);
+
+    expect($html)->toContain('Connection not confirmed')
+        ->and($this->store)->not->toHaveKey('yourstoryz_account')
+        ->and($this->transients[$failedKey][1])->toBe(3600)
+        ->and($calls)->toBe(1);
+
+    $this->store['yourstoryz_token'] = 'another-token';
+    $other = new GatewayProvider(new Settings, function (string $token) use (&$calls) {
+        $calls++;
+
+        return yourstoryzGatewayReturning(['data' => ['name' => 'Concept7']]);
+    });
+
+    yourstoryzRenderSettings($other);
+
+    expect($calls)->toBe(2)
+        ->and($this->store['yourstoryz_account'])->toBe('Concept7');
+});
+
+it('clears the verified account when the connection test gets a 401', function () {
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7'];
     $gateways = new GatewayProvider(new Settings, fn (string $token) => yourstoryzGatewayReturning(['message' => 'Unauthenticated.'], 401));
+    $_POST = [];
+
+    try {
+        yourstoryzSettingsPage($gateways)->handleTest();
+    } catch (RuntimeException) {
+    }
+
+    expect($this->store)->not->toHaveKey('yourstoryz_account')
+        ->and($this->flashed)->toBe([['type' => 'error', 'message' => 'Invalid token']]);
+});
+
+it('keeps the verified account when the connection test cannot reach YourStoryz', function (int|string $failure) {
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7'];
+    $gateways = new GatewayProvider(new Settings, fn (string $token) => $failure === 'unreachable'
+        ? new Gateway('token', fn (string $token) => (new YourStoryz($token))->withMockClient(new MockClient([
+            Me::class => MockResponse::make()->throw(fn (PendingRequest $pendingRequest) => new FatalRequestException(new RuntimeException('timed out'), $pendingRequest)),
+        ])))
+        : yourstoryzGatewayReturning([], $failure));
+
+    try {
+        yourstoryzSettingsPage($gateways)->handleTest();
+    } catch (RuntimeException) {
+    }
+
+    expect($this->store['yourstoryz_account'])->toBe('Concept7')
+        ->and($this->flashed)->toHaveCount(1);
+})->with([500, 503, 'unreachable']);
+
+it('leaves out the source fields when the departments cannot be loaded and keeps the saved source on a save without them', function () {
+    yourstoryzStubRender();
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7', 'yourstoryz_source' => ['company_id' => 116, 'department_id' => 7]];
+    Functions\when('get_transient')->alias(fn (string $key): array|false => str_starts_with($key, 'yourstoryz_companies_') ? [['id' => 116, 'name' => 'Concept7']] : false);
+    $gateways = new GatewayProvider(new Settings, fn (string $token) => new Gateway('token', fn (string $token) => (new YourStoryz($token))->withMockClient(new MockClient([
+        GetDepartments::class => MockResponse::make([], 500),
+    ]))));
 
     $html = yourstoryzRenderSettings($gateways);
 
-    expect($html)->toContain('Connection not confirmed')
-        ->and($this->store)->not->toHaveKey('yourstoryz_account');
+    expect($html)->toContain('Departments could not be loaded; the source was not changed.')
+        ->not->toContain('name="yourstoryz_company_id"')
+        ->not->toContain('name="yourstoryz_department_id"');
+
+    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_autoplay' => '1'], $gateways);
+
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 7])
+        ->and($this->store['yourstoryz_autoplay'])->toBe('1');
+});
+
+it('shows the plain archive link without a live preview prefix when permalinks are plain', function () {
+    yourstoryzStubRender();
+    Functions\when('get_post_type_archive_link')->justReturn('https://site.test/?post_type=yourstoryz_story');
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7'];
+    Functions\when('get_transient')->alias(fn (string $key): array|false => str_starts_with($key, 'yourstoryz_companies_') ? [] : false);
+
+    $html = yourstoryzRenderSettings();
+
+    expect($html)->toContain('>https://site.test/?post_type=yourstoryz_story</a>')
+        ->not->toContain('data-ys-prefix');
 });
 
 it('leaves the import and display settings alone when the onboarding posts only a token', function () {
@@ -214,6 +326,30 @@ it('saves the chosen source together with the other settings', function () {
     expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 7]);
 });
 
+it('keeps the saved source when the form posts a company without a department', function () {
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_source' => ['company_id' => 116, 'department_id' => 7]];
+
+    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_company_id' => '200']);
+
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 7]);
+});
+
+it('derives the slug prefix and suffix from the archive link with and without a trailing slash', function (string $link, ?string $prefix, string $suffix) {
+    yourstoryzStubRender();
+    Functions\when('get_post_type_archive_link')->justReturn($link);
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7', 'yourstoryz_slug' => 'verhalen'];
+    Functions\when('get_transient')->alias(fn (string $key): array|false => str_starts_with($key, 'yourstoryz_companies_') ? [] : false);
+
+    $view = yourstoryzSettingsPage()->view();
+
+    expect($view['archive_prefix'])->toBe($prefix)->and($view['archive_suffix'])->toBe($suffix);
+})->with([
+    'trailing slash' => ['https://site.test/verhalen/', 'https://site.test/', '/'],
+    'no trailing slash' => ['https://site.test/verhalen', 'https://site.test/', ''],
+    'permalink front' => ['https://site.test/blog/verhalen/', 'https://site.test/blog/', '/'],
+    'plain permalinks' => ['https://site.test/?post_type=yourstoryz_story', null, '/'],
+]);
+
 it('removes the token and the verified account on disconnect', function () {
     $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7'];
 
@@ -240,6 +376,7 @@ function yourstoryzStubRender(): void
     // An expectation, not a stub: AssetsTest expects plugins_url and Brain Monkey refuses a stub next to one.
     // Brain Monkey keeps the first closure for the whole run, so AssetsTest uses this same closure.
     Functions\expect('plugins_url')->zeroOrMoreTimes()->andReturnUsing(fn (string $path): string => 'https://site.test/plugin/'.$path);
+    Functions\when('get_post_type_archive_link')->alias(fn (): string => 'https://site.test/verhalen/');
     Functions\when('home_url')->alias(fn (string $path): string => 'https://site.test'.$path);
     Functions\when('wp_nonce_field')->justReturn('');
     Functions\when('selected')->alias(function (mixed $a, mixed $b): void {
@@ -249,3 +386,29 @@ function yourstoryzStubRender(): void
     Functions\when('absint')->alias(fn (mixed $value): int => abs((int) $value));
     Functions\when('wp_date')->justReturn('25 november, 03:00');
 }
+
+it('restores a missing import event on a save that changed nothing', function (int|false $next, int $expected) {
+    $this->store += ['yourstoryz_token' => 'secret', 'yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'daily'];
+    $this->nextScheduled = $next;
+
+    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'daily']);
+
+    expect($this->scheduledEvents)->toBe($expected)->and($this->rescheduled)->toBe(0);
+})->with([
+    'event missing' => [false, 1],
+    'event present' => [1700000000, 0],
+]);
+
+it('reschedules only when auto-import or the interval changed', function (array $stored, array $post, int $expected) {
+    $this->store += ['yourstoryz_token' => 'secret'] + $stored;
+
+    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen'] + $post);
+
+    expect($this->rescheduled)->toBe($expected);
+})->with([
+    'autoplay ticked, schedule untouched' => [['yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'daily'], ['yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'daily', 'yourstoryz_autoplay' => '1'], 0],
+    'defaults, nothing posted for the schedule' => [[], ['yourstoryz_auto_import' => '1', 'yourstoryz_autoplay' => '1'], 0],
+    'interval changed' => [['yourstoryz_import_interval' => 'daily'], ['yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'weekly'], 1],
+    'auto-import switched off' => [['yourstoryz_auto_import' => '1'], ['yourstoryz_import_interval' => 'daily'], 1],
+    'auto-import switched on' => [['yourstoryz_auto_import' => '0'], ['yourstoryz_auto_import' => '1'], 1],
+]);

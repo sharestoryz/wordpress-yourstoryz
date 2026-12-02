@@ -22,7 +22,7 @@ final class Shortcodes
      */
     public function stories(array|string $attributes = []): string
     {
-        $atts = shortcode_atts([
+        $shortcodeAttributes = shortcode_atts([
             'count' => null,
             'columns' => null,
             'tag' => null,
@@ -31,21 +31,21 @@ final class Shortcodes
 
         $blockAttributes = [];
 
-        if (isset($atts['count'])) {
-            $blockAttributes['count'] = (int) $atts['count'];
+        if (isset($shortcodeAttributes['count'])) {
+            $blockAttributes['count'] = (int) $shortcodeAttributes['count'];
         }
 
-        if (isset($atts['columns'])) {
-            $blockAttributes['columns'] = (int) $atts['columns'];
+        if (isset($shortcodeAttributes['columns'])) {
+            $blockAttributes['columns'] = (int) $shortcodeAttributes['columns'];
         }
 
-        if (isset($atts['tag'])) {
-            $blockAttributes['tag'] = (string) $atts['tag'];
+        if (isset($shortcodeAttributes['tag'])) {
+            $blockAttributes['tag'] = (string) $shortcodeAttributes['tag'];
         }
 
-        if (isset($atts['archive_link'])) {
+        if (isset($shortcodeAttributes['archive_link'])) {
             $blockAttributes['showArchiveLink'] = filter_var(
-                $atts['archive_link'],
+                $shortcodeAttributes['archive_link'],
                 FILTER_VALIDATE_BOOLEAN,
                 FILTER_NULL_ON_FAILURE,
             ) ?? true;
@@ -59,8 +59,8 @@ final class Shortcodes
      */
     public function story(array|string $attributes = []): string
     {
-        $atts = shortcode_atts(['id' => 0], (array) $attributes, 'yourstoryz_story');
-        $storyId = absint($atts['id']);
+        $shortcodeAttributes = shortcode_atts(['id' => 0], (array) $attributes, 'yourstoryz_story');
+        $storyId = absint($shortcodeAttributes['id']);
 
         if ($storyId === 0) {
             return '';

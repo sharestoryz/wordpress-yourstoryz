@@ -45,6 +45,7 @@ msgstr "Désolé, vous n’avez pas l’autorisation d’accéder à cette page.
 #: src/Admin/Menu.php:36
 #: templates/admin/settings.php:63
 #: blocks/stories/editor.js:51
+#: blocks/story-page/editor.js:23
 #: blocks/story/editor.js:103
 msgid "Settings"
 msgstr "Réglages"
@@ -144,6 +145,10 @@ msgstr "inconnue"
 msgid "no texts"
 msgstr "aucun texte"
 
+#: src/Admin/SourceSection.php:65
+msgid "Departments could not be loaded; the source was not changed."
+msgstr "Les départements n’ont pas pu être chargés ; la source n’a pas été modifiée."
+
 #: src/Admin/SettingsPage.php:85
 msgid "Settings saved."
 msgstr "Réglages enregistrés."
@@ -224,8 +229,13 @@ msgstr "Story individuelle"
 msgid "Shows one story with its video, content and tags."
 msgstr "Affiche une story avec sa vidéo, son contenu et ses étiquettes."
 
+#: blocks/story-page/editor.js:25
+msgid "View"
+msgstr "Affichage"
+
 #: src/Frontend/BlockTemplates.php:36
 #: src/Frontend/StoryPage.php:48
+#: blocks/story-page/editor.js:29
 msgid "Story overview"
 msgstr "Vue d’ensemble des stories"
 
@@ -251,6 +261,7 @@ msgstr "Cette story est protégée par un mot de passe."
 
 #: src/Frontend/StoryPage.php:48
 #: src/PostType.php:49
+#: blocks/story-page/editor.js:28
 #: blocks/story/editor.js:77
 #: blocks/story/editor.js:119
 msgid "Story"
@@ -279,6 +290,7 @@ msgid "Next"
 msgstr "Suivant"
 
 #: src/Frontend/VideoBlock.php:43
+#: blocks/video/editor.js:9
 msgid "Story video"
 msgstr "Vidéo de la story"
 

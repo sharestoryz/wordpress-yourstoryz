@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YourStoryz\Frontend;
 
+use YourStoryz\PostType;
 use YourStoryz\Settings;
 use YourStoryz\StoryMeta;
 
@@ -15,14 +16,17 @@ final class VideoRenderer
 
     public function renderPost(int $postId): string
     {
+        $autoplay = $this->settings->autoplay() && is_singular(PostType::NAME) && $postId === get_queried_object_id();
+
         return $this->render(
             (string) get_post_meta($postId, StoryMeta::VIDEO_URL, true),
             (string) get_post_meta($postId, StoryMeta::ORIENTATION, true),
             (string) get_the_post_thumbnail_url($postId, 'large'),
+            $autoplay,
         );
     }
 
-    public function render(string $videoUrl, ?string $orientation, string $posterUrl = ''): string
+    public function render(string $videoUrl, ?string $orientation, string $posterUrl = '', bool $autoplay = false): string
     {
         $source = esc_url($videoUrl);
 
@@ -37,15 +41,14 @@ final class VideoRenderer
         $poster = esc_url($posterUrl);
         $posterAttribute = $poster === '' ? '' : ' poster="'.esc_attr($poster).'"';
 
-        $autoplay = $this->settings->autoplay();
         $video = '<video class="'.esc_attr($classes).'" controls preload="none" playsinline'.($autoplay ? ' autoplay muted' : '').$posterAttribute.' src="'.esc_attr($source).'"></video>';
 
         if ($autoplay) {
             return $video;
         }
 
-        // video.js shows the play button and hides the native controls until the video plays.
         wp_enqueue_script(Assets::VIDEO_HANDLE);
+        wp_enqueue_style(Assets::HANDLE);
 
         return '<div class="ys-video ys:relative" data-ys-video>'.$video
             .'<button type="button" class="ys-video__play" data-ys-play hidden aria-label="'.esc_attr__('Play video', 'yourstoryz').'">'

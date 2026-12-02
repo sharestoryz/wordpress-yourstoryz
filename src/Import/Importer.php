@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace YourStoryz\Import;
 
-use DateTimeImmutable;
 use DateTimeZone;
 use Throwable;
 use WP_Error;
@@ -15,11 +14,12 @@ use YourStoryz\StoryMeta;
 
 /**
  * Writes the posts planned from source stories. Takes stories (not the catalog) so the caller
- * decides which stories to import. Keeps per-run state: not re-entrant.
+ * decides which stories to import. Keeps per-run state: not re-entrant. Only a post whose first thumbnail download
+ * failed is flagged and retried on later imports, so a featured image an editor removed is not added back.
  */
 final class Importer
 {
-    /** @var array<string, true> */
+    /** @var array<string, int> source|lang key => post id, 0 for a permanently deleted story (no post to retry) */
     private array $existing = [];
 
     /** @var array<int, int|null> video id => attachment id, null when the sideload failed */
@@ -42,6 +42,8 @@ final class Importer
     ) {}
 
     /**
+     * Trashed posts count as existing, so a story an editor trashed is not recreated.
+     *
      * @param  list<SourceStory>  $stories
      */
     public function import(array $stories): ImportResult
@@ -50,8 +52,42 @@ final class Importer
         $this->skipped = 0;
         $this->failed = 0;
         $this->messages = [];
-        $this->existing = $this->existingPosts() + array_fill_keys($this->deletedStories->keys(), true);
-        $this->attachments = $this->existingAttachments();
+
+        global $wpdb;
+
+        $postRows = $wpdb->get_results($wpdb->prepare(
+            "SELECT posts.ID AS post_id, source.meta_value AS source_id, lang.meta_value AS lang
+            FROM {$wpdb->posts} AS posts
+            INNER JOIN {$wpdb->postmeta} AS source ON source.post_id = posts.ID AND source.meta_key = %s
+            INNER JOIN {$wpdb->postmeta} AS lang ON lang.post_id = posts.ID AND lang.meta_key = %s
+            WHERE posts.post_type = %s AND posts.post_status != 'auto-draft'",
+            StoryMeta::SOURCE_ID,
+            StoryMeta::LANG,
+            PostType::NAME,
+        ));
+
+        $existing = [];
+
+        foreach ((array) $postRows as $row) {
+            $existing[StoryMeta::identity((string) $row->source_id, (string) $row->lang)] = (int) $row->post_id;
+        }
+
+        $this->existing = $existing + array_fill_keys($this->deletedStories->keys(), 0);
+
+        $attachmentRows = $wpdb->get_results($wpdb->prepare(
+            "SELECT video.meta_value AS video_id, MIN(posts.ID) AS attachment_id
+            FROM {$wpdb->posts} AS posts
+            INNER JOIN {$wpdb->postmeta} AS video ON video.post_id = posts.ID AND video.meta_key = %s
+            WHERE posts.post_type = 'attachment'
+            GROUP BY video.meta_value",
+            StoryMeta::VIDEO_ID,
+        ));
+
+        $this->attachments = [];
+
+        foreach ((array) $attachmentRows as $row) {
+            $this->attachments[(int) $row->video_id] = (int) $row->attachment_id;
+        }
 
         foreach ($stories as $story) {
             try {
@@ -77,11 +113,38 @@ final class Importer
         if (isset($this->existing[$key]) || $this->legacyImports->contains($story->id, $story->video->id, $draft->contentId)) {
             $this->skipped++;
 
+            $existingPostId = $this->existing[$key] ?? 0;
+
+            if (
+                $existingPostId !== 0
+                && $story->video->thumbnailUrl !== ''
+                && get_post_meta($existingPostId, StoryMeta::THUMBNAIL_FAILED, true) !== ''
+                && get_post_status($existingPostId) !== 'trash'
+                && ! has_post_thumbnail($existingPostId)
+            ) {
+                $this->attachThumbnail($story, $draft, $existingPostId);
+            }
+
             return;
         }
 
         try {
-            $postId = wp_insert_post(wp_slash($this->postArguments($draft)), true);
+            $postArguments = [
+                'post_type' => PostType::NAME,
+                'post_status' => $this->settings->importStatus(),
+                'post_title' => wp_strip_all_tags($draft->title),
+                'post_content' => wp_kses_post($draft->content),
+                'meta_input' => $draft->meta,
+            ];
+
+            $date = $draft->date === '' ? false : date_create_immutable($draft->date);
+
+            if ($date !== false) {
+                $postArguments['post_date'] = $date->setTimezone(wp_timezone())->format('Y-m-d H:i:s');
+                $postArguments['post_date_gmt'] = $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+            }
+
+            $postId = wp_insert_post(wp_slash($postArguments), true);
 
             if ($postId instanceof WP_Error) {
                 $this->fail(sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): %3$s', 'yourstoryz'), $story->id, $draft->lang, $postId->get_error_message()));
@@ -89,7 +152,7 @@ final class Importer
                 return;
             }
 
-            $this->existing[$key] = true;
+            $this->existing[$key] = $postId;
             $this->created++;
 
             $termResult = wp_set_post_terms($postId, $draft->tags, 'post_tag');
@@ -104,131 +167,43 @@ final class Importer
         }
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function postArguments(PostDraft $draft): array
-    {
-        $arguments = [
-            'post_type' => PostType::NAME,
-            'post_status' => $this->settings->importStatus(),
-            'post_title' => wp_strip_all_tags($draft->title),
-            'post_content' => wp_kses_post($draft->content),
-            'meta_input' => $draft->meta,
-        ];
-
-        if ($draft->date === '') {
-            return $arguments;
-        }
-
-        try {
-            $date = new DateTimeImmutable($draft->date);
-        } catch (Throwable) {
-            return $arguments;
-        }
-
-        $arguments['post_date'] = $date->setTimezone(wp_timezone())->format('Y-m-d H:i:s');
-        $arguments['post_date_gmt'] = $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-
-        return $arguments;
-    }
-
     private function attachThumbnail(SourceStory $story, PostDraft $draft, int $postId): void
     {
         $videoId = $story->video->id;
 
         if (! array_key_exists($videoId, $this->attachments)) {
-            $this->attachments[$videoId] = $this->sideload($story, $draft, $postId);
+            if (! function_exists('media_sideload_image')) {
+                require_once ABSPATH.'wp-admin/includes/media.php';
+                require_once ABSPATH.'wp-admin/includes/file.php';
+                require_once ABSPATH.'wp-admin/includes/image.php';
+            }
+
+            try {
+                $attachmentId = media_sideload_image($story->video->thumbnailUrl, $postId, $draft->title, 'id');
+            } catch (Throwable $throwable) {
+                $attachmentId = new WP_Error('sideload_exception', $throwable->getMessage());
+            }
+
+            if ($attachmentId instanceof WP_Error) {
+                $this->messages[] = sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): thumbnail not downloaded: %3$s', 'yourstoryz'), $story->id, $draft->lang, $attachmentId->get_error_message());
+                $this->attachments[$videoId] = null;
+            } else {
+                update_post_meta($attachmentId, StoryMeta::VIDEO_ID, (string) $videoId);
+                $this->attachments[$videoId] = (int) $attachmentId;
+            }
         }
 
-        if ($this->attachments[$videoId] !== null) {
+        if ($this->attachments[$videoId] === null) {
+            update_post_meta($postId, StoryMeta::THUMBNAIL_FAILED, '1');
+        } else {
             set_post_thumbnail($postId, $this->attachments[$videoId]);
+            delete_post_meta($postId, StoryMeta::THUMBNAIL_FAILED);
         }
-    }
-
-    private function sideload(SourceStory $story, PostDraft $draft, int $postId): ?int
-    {
-        if (! function_exists('media_sideload_image')) {
-            require_once ABSPATH.'wp-admin/includes/media.php';
-            require_once ABSPATH.'wp-admin/includes/file.php';
-            require_once ABSPATH.'wp-admin/includes/image.php';
-        }
-
-        try {
-            $attachmentId = media_sideload_image($story->video->thumbnailUrl, $postId, $draft->title, 'id');
-        } catch (Throwable $throwable) {
-            $attachmentId = new WP_Error('sideload_exception', $throwable->getMessage());
-        }
-
-        if ($attachmentId instanceof WP_Error) {
-            $this->messages[] = sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): thumbnail not downloaded: %3$s', 'yourstoryz'), $story->id, $draft->lang, $attachmentId->get_error_message());
-
-            return null;
-        }
-
-        update_post_meta($attachmentId, StoryMeta::VIDEO_ID, (string) $story->video->id);
-
-        return (int) $attachmentId;
     }
 
     private function fail(string $message): void
     {
         $this->failed++;
         $this->messages[] = $message;
-    }
-
-    /**
-     * One query for every story post of any status except auto-draft (trash included, so a
-     * trashed post is not recreated).
-     *
-     * @return array<string, true>
-     */
-    private function existingPosts(): array
-    {
-        global $wpdb;
-
-        $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT source.meta_value AS source_id, lang.meta_value AS lang
-            FROM {$wpdb->posts} AS posts
-            INNER JOIN {$wpdb->postmeta} AS source ON source.post_id = posts.ID AND source.meta_key = %s
-            INNER JOIN {$wpdb->postmeta} AS lang ON lang.post_id = posts.ID AND lang.meta_key = %s
-            WHERE posts.post_type = %s AND posts.post_status != 'auto-draft'",
-            StoryMeta::SOURCE_ID,
-            StoryMeta::LANG,
-            PostType::NAME,
-        ));
-
-        $existing = [];
-
-        foreach ((array) $rows as $row) {
-            $existing[StoryMeta::identity((string) $row->source_id, (string) $row->lang)] = true;
-        }
-
-        return $existing;
-    }
-
-    /**
-     * @return array<int, int>
-     */
-    private function existingAttachments(): array
-    {
-        global $wpdb;
-
-        $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT video.meta_value AS video_id, MIN(posts.ID) AS attachment_id
-            FROM {$wpdb->posts} AS posts
-            INNER JOIN {$wpdb->postmeta} AS video ON video.post_id = posts.ID AND video.meta_key = %s
-            WHERE posts.post_type = 'attachment'
-            GROUP BY video.meta_value",
-            StoryMeta::VIDEO_ID,
-        ));
-
-        $attachments = [];
-
-        foreach ((array) $rows as $row) {
-            $attachments[(int) $row->video_id] = (int) $row->attachment_id;
-        }
-
-        return $attachments;
     }
 }

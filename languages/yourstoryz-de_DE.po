@@ -45,6 +45,7 @@ msgstr "Du bist leider nicht berechtigt, auf diese Seite zuzugreifen."
 #: src/Admin/Menu.php:36
 #: templates/admin/settings.php:63
 #: blocks/stories/editor.js:51
+#: blocks/story-page/editor.js:23
 #: blocks/story/editor.js:103
 msgid "Settings"
 msgstr "Einstellungen"
@@ -144,6 +145,10 @@ msgstr "unbekannt"
 msgid "no texts"
 msgstr "keine Texte"
 
+#: src/Admin/SourceSection.php:65
+msgid "Departments could not be loaded; the source was not changed."
+msgstr "Die Abteilungen konnten nicht geladen werden; die Quelle wurde nicht geändert."
+
 #: src/Admin/SettingsPage.php:85
 msgid "Settings saved."
 msgstr "Einstellungen gespeichert."
@@ -224,8 +229,13 @@ msgstr "Einzelne Story"
 msgid "Shows one story with its video, content and tags."
 msgstr "Zeigt eine Story mit Video, Inhalt und Schlagwörtern."
 
+#: blocks/story-page/editor.js:25
+msgid "View"
+msgstr "Ansicht"
+
 #: src/Frontend/BlockTemplates.php:36
 #: src/Frontend/StoryPage.php:48
+#: blocks/story-page/editor.js:29
 msgid "Story overview"
 msgstr "Story-Übersicht"
 
@@ -251,6 +261,7 @@ msgstr "Diese Story ist passwortgeschützt."
 
 #: src/Frontend/StoryPage.php:48
 #: src/PostType.php:49
+#: blocks/story-page/editor.js:28
 #: blocks/story/editor.js:77
 #: blocks/story/editor.js:119
 msgid "Story"
@@ -279,6 +290,7 @@ msgid "Next"
 msgstr "Nächste"
 
 #: src/Frontend/VideoBlock.php:43
+#: blocks/video/editor.js:9
 msgid "Story video"
 msgstr "Story-Video"
 

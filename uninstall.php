@@ -16,14 +16,11 @@ delete_option('yourstoryz_slug');
 delete_option('yourstoryz_flush_rewrite');
 delete_option('yourstoryz_account');
 delete_option('yourstoryz_last_import');
-delete_option('yourstoryz_deleted_stories');
 delete_option('yourstoryz_import_lock');
 delete_option('yourstoryz_db_version');
 delete_option('yourstoryz_upgrade_notice');
 delete_option('yourstoryz_upgrade_lock');
-delete_option('yourstoryz_legacy_imports');
 
-// Options of 1.3.2 and 2.0.x.
 foreach ([
     'yourstoryz_plugin_change_token',
     'yourstoryz_api_token',
@@ -44,7 +41,6 @@ wp_clear_scheduled_hook('yourstoryz_api_fetch');
 
 global $wpdb;
 
-// Transients live in wp_options; remove both the value and the timeout rows.
 foreach (['_transient_', '_transient_timeout_'] as $prefix) {
     $wpdb->query(
         $wpdb->prepare(

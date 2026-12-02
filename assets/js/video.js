@@ -7,12 +7,15 @@
             return;
         }
 
-        // The native controls stay in the markup for visitors without JavaScript.
         video.controls = false;
         button.hidden = false;
 
         button.addEventListener('click', function () {
-            video.play();
+            video.tabIndex = -1;
+            video.controls = true;
+            video.focus();
+            button.hidden = true;
+            Promise.resolve(video.play()).catch(function () {});
         });
 
         video.addEventListener('play', function () {

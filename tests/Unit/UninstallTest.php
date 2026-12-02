@@ -69,14 +69,13 @@ it('removes the options and the yourstoryz transients', function () {
         Settings::OPTION_AUTOPLAY,
         Settings::OPTION_SLUG,
         Settings::OPTION_FLUSH_REWRITE,
-        DeletedStories::OPTION,
         ImportRunner::LOCK,
         Upgrader::OPTION_DB_VERSION,
         Upgrader::OPTION_NOTICE,
         Upgrader::OPTION_LOCK,
-        LegacyImports::OPTION,
         ...$legacyUpgraderOptions,
     )
+        ->and($deleted)->not->toContain(DeletedStories::OPTION, LegacyImports::OPTION)
         ->and($cleared)->toBe(['yourstoryz_import', ...Upgrader::LEGACY_CRON_HOOKS])
         ->and($cleared)->toContain(ImportRunner::HOOK);
 });

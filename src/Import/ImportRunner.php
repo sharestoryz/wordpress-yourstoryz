@@ -10,6 +10,7 @@ use YourStoryz\Settings;
 use YourStoryz\Source;
 use YourStoryz\SourceSettings;
 use YourStoryz\StoryCatalog;
+use YourStoryz\Support\OptionLock;
 
 /**
  * Single entry point for imports: the cron event and the "Nu importeren" button both run through here,
@@ -42,12 +43,17 @@ final class ImportRunner
         private readonly Importer $importer = new Importer,
     ) {}
 
+    /**
+     * The first run is one interval away, so saving settings or upgrading never starts an import right away.
+     */
     public static function schedule(): void
     {
         $settings = new Settings;
 
         if ($settings->autoImport() && ! wp_next_scheduled(self::HOOK)) {
-            wp_schedule_event(time(), $settings->importInterval(), self::HOOK);
+            $interval = $settings->importInterval();
+
+            wp_schedule_event(time() + (int) (wp_get_schedules()[$interval]['interval'] ?? 0), $interval, self::HOOK);
         }
     }
 
@@ -77,7 +83,9 @@ final class ImportRunner
             return $this->outcome(self::STATUS_NO_SOURCE);
         }
 
-        if (! $this->acquireLock()) {
+        $lock = new OptionLock(self::LOCK, self::LOCK_TTL);
+
+        if (! $lock->acquire()) {
             return $this->outcome(self::STATUS_LOCKED);
         }
 
@@ -90,7 +98,6 @@ final class ImportRunner
                 @set_time_limit(0);
             }
 
-            // The catalog is cached for 10 minutes; an import must see the current API state, so drop the cache first.
             $this->catalog->refresh($source);
             $stories = $this->catalog->load($source)['stories'];
 
@@ -103,27 +110,8 @@ final class ImportRunner
         } catch (Throwable $throwable) {
             return $this->outcome(self::STATUS_ERROR, null, $throwable->getMessage());
         } finally {
-            delete_option(self::LOCK);
+            $lock->release();
         }
-    }
-
-    /**
-     * add_option() inserts atomically and fails when the row exists, so only one request wins the lock.
-     * A lock older than LOCK_TTL belongs to a run that died without releasing it and is taken over.
-     */
-    private function acquireLock(): bool
-    {
-        if (add_option(self::LOCK, time(), '', false)) {
-            return true;
-        }
-
-        $lockedAt = (int) get_option(self::LOCK, 0);
-
-        if (time() - $lockedAt < self::LOCK_TTL) {
-            return false;
-        }
-
-        return update_option(self::LOCK, time(), false);
     }
 
     /**

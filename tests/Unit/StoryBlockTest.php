@@ -84,7 +84,7 @@ it('renders the video, title and content of a published story', function () {
 it('enqueues the stylesheet only when a story is output', function () {
     yourstoryzStoryBlock()->render(['storyId' => 12]);
 
-    expect($GLOBALS['yourstoryz_styles'])->toBe(['yourstoryz-frontend']);
+    expect(array_values(array_unique($GLOBALS['yourstoryz_styles'])))->toBe(['yourstoryz-frontend']);
 
     $GLOBALS['yourstoryz_styles'] = [];
     yourstoryzStoryBlock()->render(['storyId' => 999]);
@@ -147,6 +147,12 @@ it('does not render a story inside its own content', function () {
 
     expect(substr_count($html, '<article'))->toBe(1);
     expect($block->render(['storyId' => 12]))->toContain('<article');
+});
+
+it('renders nothing for a story embedded on its own page', function () {
+    yourstoryzWpState(['post_id' => 12]);
+
+    expect(yourstoryzStoryBlock()->render(['storyId' => 12]))->toBe('');
 });
 
 it('sets up the story as the current post while filtering its content', function () {

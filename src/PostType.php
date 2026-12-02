@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YourStoryz;
 
+use WP_Query;
 use YourStoryz\Admin\Menu;
 
 final class PostType
@@ -32,6 +33,22 @@ final class PostType
     {
         add_action('init', [$this, 'registerPostType']);
         add_action('init', [$this, 'flushPendingRewrite'], 20);
+        add_action('pre_get_posts', [$this, 'includeStoriesInTagArchive']);
+    }
+
+    public function includeStoriesInTagArchive(WP_Query $query): void
+    {
+        if (is_admin() || ! $query->is_main_query() || ! $query->is_tag()) {
+            return;
+        }
+
+        $postTypes = (array) ($query->get('post_type') ?: 'post');
+
+        if (in_array('any', $postTypes, true)) {
+            return;
+        }
+
+        $query->set('post_type', array_values(array_unique([...$postTypes, self::NAME])));
     }
 
     public function flushPendingRewrite(): void

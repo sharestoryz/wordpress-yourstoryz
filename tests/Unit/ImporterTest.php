@@ -48,6 +48,9 @@ beforeEach(function () {
     $this->deleted = [];
     $this->terms = [];
     $this->legacy = [];
+    $this->thumbnailed = [];
+    $this->failedFlags = [];
+    $this->postStatuses = [];
 
     $test = $this;
     $GLOBALS['wpdb'] = new class($test)
@@ -96,11 +99,25 @@ beforeEach(function () {
 
         return true;
     });
+    Functions\when('has_post_thumbnail')->alias(fn (int $postId) => isset($this->thumbnails[$postId]) || in_array($postId, $this->thumbnailed, true));
     Functions\when('update_post_meta')->alias(function (int $id, string $key, string $value) {
+        if ($key === '_ysz_thumbnail_failed') {
+            $this->failedFlags[$id] = $value;
+
+            return true;
+        }
+
         $this->attachmentMeta[$id] = [$key, $value];
 
         return true;
     });
+    Functions\when('get_post_meta')->alias(fn (int $id) => $this->failedFlags[$id] ?? '');
+    Functions\when('delete_post_meta')->alias(function (int $id) {
+        unset($this->failedFlags[$id]);
+
+        return true;
+    });
+    Functions\when('get_post_status')->alias(fn (int $id) => $this->postStatuses[$id] ?? 'publish');
     Functions\when('media_sideload_image')->alias(function (string $url, int $postId, string $title, string $return) {
         $this->sideloads[] = [$url, $postId, $return];
 
@@ -156,7 +173,7 @@ it('uses the configured status and falls back to draft for unknown values', func
 ]);
 
 it('skips existing posts without writing and reads existing posts and attachments in two queries', function () {
-    $this->postRows = [(object) ['source_id' => '7', 'lang' => 'nl']];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
 
     $result = (new Importer)->import([importerStory(7, 3), importerStory(8, 4), importerStory(9, 5)]);
 
@@ -167,7 +184,7 @@ it('skips existing posts without writing and reads existing posts and attachment
 });
 
 it('creates a missing language of an already imported story', function () {
-    $this->postRows = [(object) ['source_id' => '7', 'lang' => 'nl']];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
 
     $result = (new Importer)->import([importerStory(7, 3, ['nl', 'en'])]);
 
@@ -181,7 +198,7 @@ it('creates nothing on a second run over the same stories', function () {
 
     (new Importer)->import($stories);
     $this->postRows = array_map(
-        fn (array $arguments) => (object) ['source_id' => $arguments['meta_input']['_ysz_source_id'], 'lang' => $arguments['meta_input']['_ysz_lang']],
+        fn (array $arguments) => (object) ['post_id' => '1', 'source_id' => $arguments['meta_input']['_ysz_source_id'], 'lang' => $arguments['meta_input']['_ysz_lang']],
         $this->inserted,
     );
     $second = (new Importer)->import($stories);
@@ -216,12 +233,81 @@ it('reuses an attachment that already exists for the video', function () {
         ->and($this->thumbnails)->toBe([101 => 42]);
 });
 
-it('does not sideload for a story whose posts all exist', function () {
-    $this->postRows = [(object) ['source_id' => '7', 'lang' => 'nl']];
+it('does not sideload for a story whose posts all exist and have a thumbnail', function () {
+    $this->thumbnailed = [55];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
 
     (new Importer)->import([importerStory(7, 3)]);
 
     expect($this->sideloads)->toBe([]);
+});
+
+it('gives a skipped post without thumbnail one, reusing the attachment of the video', function () {
+    $this->failedFlags = [55 => '1'];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $this->attachmentRows = [(object) ['video_id' => '3', 'attachment_id' => '42']];
+
+    $result = (new Importer)->import([importerStory(7, 3)]);
+
+    expect($result->created)->toBe(0)
+        ->and($result->skipped)->toBe(1)
+        ->and($this->inserted)->toBe([])
+        ->and($this->sideloads)->toBe([])
+        ->and($this->thumbnails)->toBe([55 => 42])
+        ->and($this->failedFlags)->toBe([]);
+});
+
+it('leaves a skipped post without the failure flag alone, even when it has no thumbnail', function () {
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+
+    (new Importer)->import([importerStory(7, 3)]);
+
+    expect($this->sideloads)->toBe([])->and($this->thumbnails)->toBe([]);
+});
+
+it('does not retry the thumbnail of a trashed post', function () {
+    $this->failedFlags = [55 => '1'];
+    $this->postStatuses = [55 => 'trash'];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+
+    (new Importer)->import([importerStory(7, 3)]);
+
+    expect($this->sideloads)->toBe([])->and($this->thumbnails)->toBe([]);
+});
+
+it('does not retry the thumbnail when the story has no thumbnail url', function () {
+    $this->failedFlags = [55 => '1'];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $story = importerStory(7, 3);
+    $video = $story->video;
+
+    (new Importer)->import([new SourceStory($story->id, $story->title, $story->description, new SourceVideo($video->id, null, $video->videoUrl, '', $video->contents), null, $story->createdAt, $story->updatedAt)]);
+
+    expect($this->sideloads)->toBe([])->and($this->thumbnails)->toBe([]);
+});
+
+it('sideloads once for skipped posts of one video that have no thumbnail yet', function () {
+    $this->failedFlags = [55 => '1', 56 => '1'];
+    $this->postRows = [
+        (object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl'],
+        (object) ['post_id' => '56', 'source_id' => '7', 'lang' => 'en'],
+    ];
+
+    (new Importer)->import([importerStory(7, 3, ['nl', 'en'])]);
+
+    expect($this->sideloads)->toHaveCount(1)
+        ->and($this->thumbnails)->toBe([55 => 501, 56 => 501]);
+});
+
+it('leaves the thumbnail of a skipped post that already has one untouched', function () {
+    $this->thumbnailed = [55];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+
+    $result = (new Importer)->import([importerStory(7, 3)]);
+
+    expect($result->skipped)->toBe(1)
+        ->and($this->sideloads)->toBe([])
+        ->and($this->thumbnails)->toBe([]);
 });
 
 it('keeps the post without featured image and reports a message when the sideload fails', function () {
@@ -236,6 +322,7 @@ it('keeps the post without featured image and reports a message when the sideloa
     expect($result->created)->toBe(2)
         ->and($result->failed)->toBe(0)
         ->and($this->thumbnails)->toBe([])
+        ->and($this->failedFlags)->toBe([101 => '1', 102 => '1'])
         ->and($this->sideloads)->toHaveCount(1)
         ->and($result->messages)->toHaveCount(1)
         ->and($result->messages[0])->toContain('Download mislukt');
@@ -284,6 +371,7 @@ it('skips a story whose key is in the deleted list', function () {
     expect($result->created)->toBe(2)
         ->and($result->skipped)->toBe(1)
         ->and($this->queries)->toBe(2)
+        ->and(array_column($this->sideloads, 1))->toBe([101, 102])
         ->and(array_map(fn (array $arguments) => $arguments['meta_input']['_ysz_source_id'].'|'.$arguments['meta_input']['_ysz_lang'], $this->inserted))->toBe(['7|en', '8|nl']);
 });
 

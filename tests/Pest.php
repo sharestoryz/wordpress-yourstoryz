@@ -54,9 +54,9 @@ beforeEach(function () {
     Monkey\setUp();
 });
 
-// Front-end renders call these on every story; a test that cares stubs them again.
 pest()->beforeEach(function () {
     Functions\when('wp_enqueue_script')->justReturn(null);
+    Functions\when('wp_enqueue_style')->justReturn(null);
     Functions\when('wp_register_script')->justReturn(true);
     Functions\when('esc_attr__')->returnArg();
     Functions\when('get_the_date')->alias(fn (string $format = ''): string => $format === 'c' ? '2025-01-07T10:00:00+00:00' : '7 januari 2025');

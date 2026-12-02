@@ -4,7 +4,7 @@ Connects a WordPress site to a YourStoryz account. Admin menu **YourStoryz**:
 
 - **Settings**: API token, connection test, source (company and optional department).
 - **Preview**: read-only list of the video stories of the selected source, plus the **Import now** button.
-- **Alle stories**: the imported stories (post type `yourstoryz_story`, public at `/stories/`).
+- **All stories**: the imported stories (post type `yourstoryz_story`, public at `/stories/`).
 
 The **Autoplay** setting (off by default) makes the story video start by itself, muted and inline, in the classic template and the `yourstoryz/video` block.
 
@@ -68,9 +68,9 @@ Copy a template to your theme and edit it:
 
 ### Block themes
 
-On WordPress 6.7+ the plugin registers the block templates `single-yourstoryz_story` and `archive-yourstoryz_story`, editable in the site editor, and the blocks `yourstoryz/video`, `yourstoryz/stories` and `yourstoryz/story`. The shortcodes `[yourstoryz_stories count columns tag archive_link]` and `[yourstoryz_story id]` render the same blocks through `render_block()`. On WordPress 6.4-6.6 block themes get the video prepended to the story content.
+On WordPress 6.7+ the plugin registers the block templates `single-yourstoryz_story` and `archive-yourstoryz_story`, editable in the site editor, and the blocks `yourstoryz/video`, `yourstoryz/stories`, `yourstoryz/story` and `yourstoryz/story-page` (the block the templates use for the story page and overview). Every block ships its own `editor.js` (no build step) and is registered with `register_block_type()` from its `block.json`, so the editor knows them on every supported WordPress version; none relies on `autoRegister` (WordPress 7.0+). The shortcodes `[yourstoryz_stories count columns tag archive_link]` and `[yourstoryz_story id]` render the same blocks through `render_block()`. On WordPress 6.4-6.6 block themes get the video prepended to the story content.
 
-`vendor-prefixed/` is generated and must exist for the plugin to load. The release zip contains `YourStoryz.php`, `uninstall.php`, `readme.txt`, `src/`, `templates/`, `blocks/`, `languages/`, `vendor-prefixed/` and `assets/` (including `assets/build`).
+`vendor-prefixed/` is generated and must exist for the plugin to load. The release zip contains `YourStoryz.php`, `uninstall.php`, `readme.txt`, `src/`, `templates/`, `blocks/`, `languages/`, `vendor-prefixed/` and `assets/` (`admin/`, `images/`, `js/` and the generated `build/`).
 
 The archive and single url slug is the `yourstoryz_slug` option (default `stories`), set on the settings page. A change sets `yourstoryz_flush_rewrite`; `PostType` flushes the rewrite rules once on the next `init` after re-registering the post type.
 
@@ -98,7 +98,7 @@ src/ReservedSlugs.php   Checks a story slug against WordPress, pages, post types
 src/Import/         Importer, runner (cron + lock), post planner, deleted-story registry
 src/Frontend/       Template loader, block templates, video/stories/story blocks, editor-request detection, shortcodes, assets
 templates/          Classic theme templates and parts (theme-overridable)
-blocks/             Block definitions (yourstoryz/video, stories, story)
+blocks/             Block definitions (yourstoryz/video, stories, story, story-page)
 src/Admin/          Menu, settings page, source section, preview page, notices
 src/Api/            Gateway around the SDK, story mapper, DTOs
 tests/Unit/         Pest + Brain Monkey tests
@@ -107,4 +107,4 @@ bin/build-zip.sh    Release zip
 
 ## Uninstall
 
-`uninstall.php` deletes `yourstoryz_token`, `yourstoryz_source`, `yourstoryz_import_status`, `yourstoryz_auto_import`, `yourstoryz_import_interval`, `yourstoryz_autoplay`, `yourstoryz_deleted_stories`, the `yourstoryz_import_lock` option, `yourstoryz_db_version`, `yourstoryz_upgrade_notice`, `yourstoryz_legacy_imports`, the options of 1.3.2 and 2.0.x (`yourstoryz_plugin_change_token`, `yourstoryz_api_token`, `yourstoryz_storiable_type`, `yourstoryz_storiable_id`, `yourstoryz_plugin_filter_on_department`, `yourstoryz_plugin_autoplay`, `yourstoryz_enable_cron`, `yourstoryz_cron_interval`, `yourstoryz_processed_ids`) and all other `yourstoryz_*` transients (value and timeout rows), and clears the `yourstoryz_import`, `yourstoryz_cron_event` and `yourstoryz_api_fetch` cron events. Imported story posts and their attachments are kept. Multisite is not handled: on a network install only the current site is cleaned.
+`uninstall.php` deletes `yourstoryz_token`, `yourstoryz_source`, `yourstoryz_import_status`, `yourstoryz_auto_import`, `yourstoryz_import_interval`, `yourstoryz_autoplay`, the `yourstoryz_import_lock` option, `yourstoryz_db_version`, `yourstoryz_upgrade_notice`, the options of 1.3.2 and 2.0.x (`yourstoryz_plugin_change_token`, `yourstoryz_api_token`, `yourstoryz_storiable_type`, `yourstoryz_storiable_id`, `yourstoryz_plugin_filter_on_department`, `yourstoryz_plugin_autoplay`, `yourstoryz_enable_cron`, `yourstoryz_cron_interval`, `yourstoryz_processed_ids`) and all other `yourstoryz_*` transients (value and timeout rows), and clears the `yourstoryz_import`, `yourstoryz_cron_event` and `yourstoryz_api_fetch` cron events. Imported story posts and their attachments are kept, and so are `yourstoryz_deleted_stories` and `yourstoryz_legacy_imports`, so a reinstall does not re-import deleted stories or duplicate legacy imports. Multisite is not handled: on a network install only the current site is cleaned.

@@ -17,17 +17,20 @@ final class SourceSection
     ) {}
 
     /**
+     * When the departments cannot be loaded the select would post "entire company" and widen the import, so the template leaves the fields out.
+     *
      * @return array{
      *     companies: list<array{id: int, name: string}>,
      *     departments: list<array{id: int, name: string}>,
      *     company: int,
      *     department: int|null,
      *     notice: array{type: string, message: string}|null,
+     *     departments_failed: bool,
      * }
      */
     public function view(): array
     {
-        $view = ['companies' => [], 'departments' => [], 'company' => 0, 'department' => null, 'notice' => null];
+        $view = ['companies' => [], 'departments' => [], 'company' => 0, 'department' => null, 'notice' => null, 'departments_failed' => false];
 
         try {
             $companies = $this->source->companies();
@@ -58,8 +61,9 @@ final class SourceSection
         if ($view['company'] !== 0) {
             try {
                 $view['departments'] = $this->source->departments($view['company']);
-            } catch (ApiException $exception) {
-                $view['notice'] = ['type' => 'error', 'message' => $exception->userMessage()];
+            } catch (ApiException) {
+                $view['departments_failed'] = true;
+                $view['notice'] = ['type' => 'error', 'message' => __('Departments could not be loaded; the source was not changed.', 'yourstoryz')];
             }
         }
 

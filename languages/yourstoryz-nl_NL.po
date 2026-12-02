@@ -45,6 +45,7 @@ msgstr "Je hebt geen toegang tot deze pagina."
 #: src/Admin/Menu.php:36
 #: templates/admin/settings.php:63
 #: blocks/stories/editor.js:51
+#: blocks/story-page/editor.js:23
 #: blocks/story/editor.js:103
 msgid "Settings"
 msgstr "Instellingen"
@@ -144,6 +145,10 @@ msgstr "onbekend"
 msgid "no texts"
 msgstr "geen teksten"
 
+#: src/Admin/SourceSection.php:65
+msgid "Departments could not be loaded; the source was not changed."
+msgstr "Afdelingen konden niet worden geladen; de bron is niet gewijzigd."
+
 #: src/Admin/SettingsPage.php:85
 msgid "Settings saved."
 msgstr "Instellingen opgeslagen."
@@ -224,8 +229,13 @@ msgstr "Enkele story"
 msgid "Shows one story with its video, content and tags."
 msgstr "Toont één story met video, inhoud en tags."
 
+#: blocks/story-page/editor.js:25
+msgid "View"
+msgstr "Weergave"
+
 #: src/Frontend/BlockTemplates.php:36
 #: src/Frontend/StoryPage.php:48
+#: blocks/story-page/editor.js:29
 msgid "Story overview"
 msgstr "Story-overzicht"
 
@@ -251,6 +261,7 @@ msgstr "Deze story is met een wachtwoord beveiligd."
 
 #: src/Frontend/StoryPage.php:48
 #: src/PostType.php:49
+#: blocks/story-page/editor.js:28
 #: blocks/story/editor.js:77
 #: blocks/story/editor.js:119
 msgid "Story"
@@ -279,6 +290,7 @@ msgid "Next"
 msgstr "Volgende"
 
 #: src/Frontend/VideoBlock.php:43
+#: blocks/video/editor.js:9
 msgid "Story video"
 msgstr "Story-video"
 

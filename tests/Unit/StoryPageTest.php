@@ -46,6 +46,7 @@ function yourstoryzTag(string $name): WP_Term
 
 beforeEach(function () {
     yourstoryzWpState([
+        'archive' => true,
         'thumbnail' => 'https://cdn.test/p.jpg',
         'meta' => [
             StoryMeta::VIDEO_URL => 'https://cdn.test/a.mp4',
@@ -75,10 +76,14 @@ beforeEach(function () {
     Functions\when('get_query_var')->alias(fn (): int => $GLOBALS['yourstoryz_paged']);
     Functions\when('post_type_archive_title')->justReturn('Stories');
     Functions\when('get_the_excerpt')->justReturn('Visitors experienced live demos.');
-    Functions\when('wp_strip_all_tags')->returnArg();
+    Functions\when('has_excerpt')->justReturn(true);
+    Functions\when('wp_strip_all_tags')->alias(fn (string $text): string => trim(strip_tags($text)));
+    Functions\when('strip_shortcodes')->alias(fn (string $text): string => preg_replace('#\[[^\]]+\]#', '', $text));
     Functions\when('wp_trim_words')->returnArg();
     Functions\when('paginate_links')->justReturn(['<span class="page-numbers current">1</span>', '<a class="page-numbers" href="/stories/page/2/">2</a>']);
     Functions\when('wp_kses_post')->returnArg();
+    Functions\when('post_password_required')->alias(fn (WP_Post $post): bool => $post->post_password !== '');
+    Functions\when('get_the_password_form')->justReturn('<form class="post-password-form"></form>');
 });
 
 it('registers the template block from its directory', function () {
@@ -97,10 +102,17 @@ it('shows a placeholder in the editor instead of querying', function () {
         ->and(yourstoryzStoryPage(true)->render())->toContain('Story');
 });
 
+it('renders nothing for the archive view outside the story archive', function () {
+    yourstoryzWpState(['archive' => false]);
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([yourstoryzPagePost(1, 'Nieuwste')], 1);
+
+    expect(yourstoryzStoryPage()->render(['view' => 'archive']))->toBe('');
+});
+
 it('renders a story with a back link, its meta, the video and related stories', function () {
     WP_Query::$stories = [yourstoryzPagePost(20, 'An Inside Look at SES')];
 
-    $html = yourstoryzStoryPage()->single(12);
+    $html = yourstoryzStoryPage()->single($GLOBALS['yourstoryz_page_posts'][12]);
 
     expect($html)->toContain('href="https://example.test/stories/"')
         ->toContain('>Day Three at IBC</h1>')
@@ -111,15 +123,35 @@ it('renders a story with a back link, its meta, the video and related stories', 
         ->toContain('<p>Inhoud 12</p>')
         ->toContain('More stories')
         ->toContain('>An Inside Look at SES</h3>')
-        ->and(WP_Query::$lastArgs)->toMatchArray(['post__not_in' => [12], 'posts_per_page' => 3, 'post_status' => 'publish']);
+        ->and(WP_Query::$lastArgs)->toMatchArray(['post__not_in' => [12], 'posts_per_page' => 3, 'post_status' => 'publish'])
+        ->and(WP_Query::$lastArgs['meta_query'])->toBe([['key' => StoryMeta::LANG, 'value' => 'en']]);
+});
+
+it('keeps the related stories unfiltered when the story has no language', function () {
+    yourstoryzWpState(['meta' => []]);
+
+    yourstoryzStoryPage()->single($GLOBALS['yourstoryz_page_posts'][12]);
+
+    expect(WP_Query::$lastArgs)->not->toHaveKey('meta_query');
+});
+
+it('shows the password form instead of the content for a password protected story', function () {
+    $GLOBALS['yourstoryz_page_posts'][12]->post_password = 'geheim';
+
+    $html = yourstoryzStoryPage()->single($GLOBALS['yourstoryz_page_posts'][12]);
+
+    expect($html)->toContain('post-password-form')
+        ->not->toContain('Inhoud 12')
+        ->not->toContain('data-ys-video')
+        ->not->toContain('More stories');
 });
 
 it('puts a vertical video in its own column', function () {
-    expect(yourstoryzStoryPage()->single(12))->toContain('ys:@3xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]');
+    expect(yourstoryzStoryPage()->single($GLOBALS['yourstoryz_page_posts'][12]))->toContain('ys:@3xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]');
 });
 
 it('shows the tags without the language tag', function () {
-    $html = yourstoryzStoryPage()->single(12);
+    $html = yourstoryzStoryPage()->single($GLOBALS['yourstoryz_page_posts'][12]);
 
     expect($html)->toContain('>#IBC2025</a>')->not->toContain('>#en</a>');
 });
@@ -128,14 +160,13 @@ it('renders nothing for a post that is not a story', function () {
     $GLOBALS['yourstoryz_page_posts'][5] = yourstoryzPagePost(5, 'Pagina');
     $GLOBALS['yourstoryz_page_posts'][5]->post_type = 'page';
 
-    expect(yourstoryzStoryPage()->single(5))->toBe('')
-        ->and(yourstoryzStoryPage()->single(999))->toBe('');
+    expect(yourstoryzStoryPage()->single($GLOBALS['yourstoryz_page_posts'][5]))->toBe('');
 });
 
 it('features the newest story on the first page of the overview', function () {
-    $query = yourstoryzArchiveQuery([yourstoryzPagePost(1, 'Nieuwste'), yourstoryzPagePost(2, 'Tweede')], 63);
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([yourstoryzPagePost(1, 'Nieuwste'), yourstoryzPagePost(2, 'Tweede')], 63);
 
-    $html = yourstoryzStoryPage()->archive($query);
+    $html = yourstoryzStoryPage()->archive();
 
     expect($html)->toContain('>Stories</h1>')
         ->toContain('63 stories')
@@ -146,29 +177,64 @@ it('features the newest story on the first page of the overview', function () {
         ->toContain('<span class="page-numbers current">1</span>');
 });
 
+it('builds the featured excerpt without the repeated title when there is no hand-written excerpt', function () {
+    Functions\when('has_excerpt')->justReturn(false);
+    $story = yourstoryzPagePost(1, 'Nieuwste');
+    $story->post_content = "<!-- wp:heading -->\n<h1>Nieuwste</h1>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>Eerste zin.</p>\n<!-- /wp:paragraph -->";
+
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([$story], 1);
+
+    $html = yourstoryzStoryPage()->archive();
+
+    expect($html)->toContain('Eerste zin.')->not->toContain('Visitors experienced live demos.')->not->toContain('>Nieuwste</h1>');
+});
+
+it('strips shortcodes from the featured excerpt built from the content', function () {
+    Functions\when('has_excerpt')->justReturn(false);
+    $story = yourstoryzPagePost(1, 'Nieuwste');
+    $story->post_content = '<p>Eerste zin [gallery ids="1,2"] en verder.</p>';
+
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([$story], 1);
+
+    expect(yourstoryzStoryPage()->archive())->toContain('Eerste zin  en verder.')->not->toContain('[gallery');
+});
+
+it('never builds the featured excerpt from the content of a password-protected story', function () {
+    Functions\when('has_excerpt')->justReturn(false);
+    $story = yourstoryzPagePost(1, 'Nieuwste');
+    $story->post_password = 'secret';
+    $story->post_content = '<p>Geheime tekst.</p>';
+
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([$story], 1);
+
+    expect(yourstoryzStoryPage()->archive())->toContain('Visitors experienced live demos.')->not->toContain('Geheime tekst.');
+});
+
 it('shows every story as a card after the first page', function () {
     $GLOBALS['yourstoryz_paged'] = 2;
-    $query = yourstoryzArchiveQuery([yourstoryzPagePost(8, 'Achtste')], 9);
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([yourstoryzPagePost(8, 'Achtste')], 9);
 
-    $html = yourstoryzStoryPage()->archive($query);
+    $html = yourstoryzStoryPage()->archive();
 
     expect($html)->toContain('>Achtste</h2>')->not->toContain('Latest');
 });
 
 it('says so when there are no stories', function () {
-    expect(yourstoryzStoryPage()->archive(yourstoryzArchiveQuery([], 0)))->toContain('No stories found.');
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([], 0);
+
+    expect(yourstoryzStoryPage()->archive())->toContain('No stories found.');
 });
 
 it('drops an opening heading that repeats the title', function () {
     $GLOBALS['yourstoryz_page_posts'][12]->post_content = "\n<h2 class=\"wp-block-heading\">Day Three at IBC</h2>\n<p>Inhoud</p>";
     Functions\when('wp_strip_all_tags')->alias(fn (string $text): string => strip_tags($text));
 
-    expect(yourstoryzStoryPage()->single(12))->not->toContain('wp-block-heading')->toContain('<p>Inhoud</p>');
+    expect(yourstoryzStoryPage()->single($GLOBALS['yourstoryz_page_posts'][12]))->not->toContain('wp-block-heading')->toContain('<p>Inhoud</p>');
 });
 
 it('keeps an opening heading that differs from the title', function () {
     $GLOBALS['yourstoryz_page_posts'][12]->post_content = '<h2>Een andere kop</h2><p>Inhoud</p>';
     Functions\when('wp_strip_all_tags')->alias(fn (string $text): string => strip_tags($text));
 
-    expect(yourstoryzStoryPage()->single(12))->toContain('<h2>Een andere kop</h2>');
+    expect(yourstoryzStoryPage()->single($GLOBALS['yourstoryz_page_posts'][12]))->toContain('<h2>Een andere kop</h2>');
 });

@@ -7,6 +7,7 @@ namespace YourStoryz\Frontend;
 use WP_Post;
 use WP_Query;
 use YourStoryz\PostType;
+use YourStoryz\StoryMeta;
 
 /**
  * Renders the single story page and the story overview. Classic themes call it from the PHP templates,
@@ -49,43 +50,79 @@ final class StoryPage
                 .'</div>';
         }
 
-        return $archive ? $this->archive($GLOBALS['wp_query']) : $this->single((int) get_queried_object_id());
+        if ($archive) {
+            return $this->archive();
+        }
+
+        $story = get_queried_object();
+
+        return $story instanceof WP_Post ? $this->single($story) : '';
     }
 
-    public function single(int $postId): string
+    public function single(WP_Post $story): string
     {
-        $story = get_post($postId);
-
-        if (! $story instanceof WP_Post || $story->post_type !== PostType::NAME) {
+        if ($story->post_type !== PostType::NAME) {
             return '';
         }
 
+        if (post_password_required($story)) {
+            return $this->wrap(get_the_password_form($story));
+        }
+
         $archiveUrl = (string) get_post_type_archive_link(PostType::NAME);
+        $lang = (string) get_post_meta($story->ID, StoryMeta::LANG, true);
+
+        $related = (new WP_Query([
+            'post_type' => PostType::NAME,
+            'post_status' => 'publish',
+            'posts_per_page' => self::RELATED_COUNT,
+            'post__not_in' => [$story->ID],
+            'no_found_rows' => true,
+        ] + ($lang === '' ? [] : ['meta_query' => [['key' => StoryMeta::LANG, 'value' => $lang]]])))->posts;
 
         ob_start();
         echo $this->article($story, 1, $archiveUrl);
         $this->loader->part('story-related', [
-            'stories' => array_map(StoryCard::fromPost(...), $this->related($story->ID)),
+            'stories' => array_map(StoryCard::fromPost(...), array_values(array_filter($related, fn (mixed $post): bool => $post instanceof WP_Post))),
             'archive_url' => $archiveUrl,
         ]);
 
         return $this->wrap((string) ob_get_clean());
     }
 
-    public function archive(WP_Query $query): string
+    /**
+     * The featured excerpt skips the opening heading that repeats the title, which WordPress would otherwise start its
+     * auto-excerpt with. A password-protected story never exposes its content, so its excerpt is the one WordPress
+     * returns for it.
+     */
+    public function archive(): string
     {
+        if (! is_post_type_archive(PostType::NAME)) {
+            return '';
+        }
+
+        $query = $GLOBALS['wp_query'];
+
         /** @var list<WP_Post> $posts */
         $posts = array_values(array_filter($query->posts, fn (mixed $post): bool => $post instanceof WP_Post));
         $firstPage = max(1, (int) get_query_var('paged')) === 1;
         $featured = $firstPage && $posts !== [] ? array_shift($posts) : null;
         $total = (int) $query->found_posts;
 
+        $excerptSource = '';
+
+        if ($featured !== null) {
+            $excerptSource = has_excerpt($featured) || post_password_required($featured)
+                ? get_the_excerpt($featured)
+                : $this->withoutRepeatedTitle(strip_shortcodes((string) preg_replace('#<!--.*?-->#s', '', $featured->post_content)), get_the_title($featured));
+        }
+
         ob_start();
         $this->loader->part('story-archive', [
             'title' => post_type_archive_title('', false) ?: __('Stories', 'yourstoryz'),
             'count_label' => sprintf(/* translators: %d: Number of stories. */ _n('%d story', '%d stories', $total, 'yourstoryz'), $total),
             'feature' => $featured === null ? null : StoryCard::fromPost($featured) + [
-                'excerpt' => wp_trim_words(wp_strip_all_tags(get_the_excerpt($featured)), self::EXCERPT_WORDS),
+                'excerpt' => wp_trim_words(wp_strip_all_tags($excerptSource), self::EXCERPT_WORDS),
                 'tags' => StoryCard::tags($featured->ID),
             ],
             'stories' => array_map(StoryCard::fromPost(...), $posts),
@@ -146,22 +183,6 @@ final class StoryPage
         return strcasecmp($heading, trim(html_entity_decode($title, ENT_QUOTES))) === 0
             ? substr($content, strlen($match[0]))
             : $content;
-    }
-
-    /**
-     * @return list<WP_Post>
-     */
-    private function related(int $storyId): array
-    {
-        $posts = (new WP_Query([
-            'post_type' => PostType::NAME,
-            'post_status' => 'publish',
-            'posts_per_page' => self::RELATED_COUNT,
-            'post__not_in' => [$storyId],
-            'no_found_rows' => true,
-        ]))->posts;
-
-        return array_values(array_filter($posts, fn (mixed $post): bool => $post instanceof WP_Post));
     }
 
     private function wrap(string $html): string

@@ -25,6 +25,10 @@ final class SettingsPage
 
     public const HOOK_SUFFIX = 'toplevel_page_'.Menu::SLUG;
 
+    private const ACCOUNT_FAILED_TRANSIENT = 'yourstoryz_account_failed_';
+
+    private const ACCOUNT_RETRY_DELAY = 60 * 60;
+
     private const ASSET_HANDLE = 'yourstoryz-settings';
 
     private const SITE_URL = 'https://yourstoryz.com';
@@ -55,6 +59,10 @@ final class SettingsPage
         add_action('admin_enqueue_scripts', [$this, 'enqueue']);
     }
 
+    /**
+     * The onboarding form posts only the token; the other fields, the slug among them, appear once connected, so
+     * without the slug check the missing checkboxes would read as "off".
+     */
     public function handleSave(): void
     {
         $this->adminAction->authorize(self::ACTION_SAVE);
@@ -67,9 +75,8 @@ final class SettingsPage
         }
 
         $slugResult = Settings::SLUG_UNCHANGED;
+        $schedule = [$this->settings->autoImport(), $this->settings->importInterval()];
 
-        // The onboarding form posts only the token; the other fields, the slug among them, appear once connected.
-        // Without this check the missing checkboxes would read as "off".
         if (isset($_POST['yourstoryz_slug'])) {
             $this->settings->saveAutoImport(! empty($_POST['yourstoryz_auto_import']));
             $this->settings->saveAutoplay(! empty($_POST['yourstoryz_autoplay']));
@@ -80,12 +87,25 @@ final class SettingsPage
             $this->settings->saveImportInterval(sanitize_text_field(wp_unslash($_POST['yourstoryz_import_interval'])));
         }
 
-        ImportRunner::reschedule();
+        if ($schedule !== [$this->settings->autoImport(), $this->settings->importInterval()]) {
+            ImportRunner::reschedule();
+        } else {
+            ImportRunner::schedule();
+        }
 
         $this->notices->flash('success', __('Settings saved.', 'yourstoryz'));
 
-        if (! $tokenChanged && isset($_POST['yourstoryz_company_id']) && $_POST['yourstoryz_company_id'] !== '') {
-            $this->saveSource();
+        if (! $tokenChanged && isset($_POST['yourstoryz_company_id'], $_POST['yourstoryz_department_id']) && $_POST['yourstoryz_company_id'] !== '') {
+            $companyId = absint(wp_unslash($_POST['yourstoryz_company_id']));
+            $departmentInput = sanitize_text_field(wp_unslash($_POST['yourstoryz_department_id']));
+
+            try {
+                if (! $this->source->save($companyId, $departmentInput === '' ? null : absint($departmentInput))) {
+                    $this->notices->flash('error', __('Invalid source; the saved source was not changed.', 'yourstoryz'));
+                }
+            } catch (ApiException $exception) {
+                $this->notices->flash('error', $exception->userMessage());
+            }
         }
 
         $slugError = match ($slugResult) {
@@ -165,6 +185,7 @@ final class SettingsPage
                 admin_url('admin-ajax.php'),
             ),
             'wholeCompany' => __('Entire company', 'yourstoryz'),
+            'departmentsFailed' => __('Departments could not be loaded; the source was not changed.', 'yourstoryz'),
             'confirmDisconnect' => __('Disconnect? The token will be removed and no new stories will be imported.', 'yourstoryz'),
         ]);
     }
@@ -182,30 +203,90 @@ final class SettingsPage
     }
 
     /**
-     * The data the settings template prints, resolved up front so the template makes no API calls.
+     * Resolved up front so the template makes no API calls. Sites that had a token before the account was stored get
+     * it looked up here. With plain permalinks the archive link does not end in the slug, so the prefix is null and the
+     * preview stays static.
      *
-     * @return array<string, mixed>
+     * @return array{
+     *     connected: bool,
+     *     account: string,
+     *     masked: string,
+     *     source: array{
+     *         companies: list<array{id: int, name: string}>,
+     *         departments: list<array{id: int, name: string}>,
+     *         company: int,
+     *         department: int|null,
+     *         notice: array{type: string, message: string}|null,
+     *         departments_failed: bool,
+     *     }|null,
+     *     import_status: string,
+     *     auto_import: bool,
+     *     interval: string,
+     *     intervals: array<string, string>,
+     *     next_import: string|null,
+     *     last_import: array{date: string, created: int, total: int}|null,
+     *     autoplay: bool,
+     *     slug: string,
+     *     archive_url: string,
+     *     archive_prefix: string|null,
+     *     archive_suffix: string,
+     *     urls: array{site: string, contact: string, preview: string, app_store: string, play_store: string, logo: string, app_store_badge: string, play_store_badge: string},
+     * }
      */
     public function view(): array
     {
         $connected = $this->settings->hasToken();
         $slug = $this->settings->slug();
         $intervals = Settings::importIntervals();
+        $archive = get_post_type_archive_link(PostType::NAME) ?: home_url('/').$slug.'/';
+        $account = '';
+        $lastImport = null;
+        $last = get_option(ImportRunner::OPTION_LAST_IMPORT);
+        $trimmedArchive = rtrim($archive, '/');
+        $slugSuffix = '/'.$slug;
+        $prettyArchive = str_ends_with($trimmedArchive, $slugSuffix);
+        $nextImport = wp_next_scheduled(ImportRunner::HOOK);
+
+        if ($connected) {
+            $account = $this->settings->account();
+            $failedKey = self::ACCOUNT_FAILED_TRANSIENT.$this->gateways->tokenHash();
+
+            if ($account === '' && get_transient($failedKey) === false) {
+                try {
+                    $account = $this->accountName();
+                    $this->settings->saveAccount($account);
+                } catch (ApiException) {
+                    set_transient($failedKey, 1, self::ACCOUNT_RETRY_DELAY);
+                }
+            }
+        }
+
+        if (is_array($last) && isset($last['time'])) {
+            $counts = wp_count_posts(PostType::NAME);
+
+            $lastImport = [
+                'date' => wp_date('j F, H:i', (int) $last['time']),
+                'created' => (int) ($last['created'] ?? 0),
+                'total' => (int) ($counts->publish ?? 0) + (int) ($counts->draft ?? 0),
+            ];
+        }
 
         return [
             'connected' => $connected,
-            'account' => $connected ? $this->account() : '',
+            'account' => $account,
             'masked' => $this->settings->maskedToken(),
             'source' => $connected ? (new SourceSection($this->source))->view() : null,
             'import_status' => $this->settings->importStatus(),
             'auto_import' => $this->settings->autoImport(),
             'interval' => $this->settings->importInterval(),
             'intervals' => $intervals,
-            'next_import' => $this->nextImport(),
-            'last_import' => $this->lastImport(),
+            'next_import' => $nextImport === false ? null : wp_date('j F, H:i', $nextImport),
+            'last_import' => $lastImport,
             'autoplay' => $this->settings->autoplay(),
             'slug' => $slug,
-            'home_url' => home_url('/'),
+            'archive_url' => $archive,
+            'archive_prefix' => $prettyArchive ? substr($trimmedArchive, 0, -strlen($slug)) : null,
+            'archive_suffix' => $prettyArchive && ! str_ends_with($archive, '/') ? '' : '/',
             'urls' => [
                 'site' => self::SITE_URL,
                 'contact' => self::CONTACT_URL,
@@ -217,43 +298,6 @@ final class SettingsPage
                 'play_store_badge' => plugins_url('assets/images/get-it-on-google.png', $this->pluginFile),
             ],
         ];
-    }
-
-    private function saveSource(): void
-    {
-        $companyId = absint(wp_unslash($_POST['yourstoryz_company_id']));
-        $departmentInput = sanitize_text_field(wp_unslash($_POST['yourstoryz_department_id'] ?? ''));
-        $departmentId = $departmentInput === '' ? null : absint($departmentInput);
-
-        try {
-            if (! $this->source->save($companyId, $departmentId)) {
-                $this->notices->flash('error', __('Invalid source; the saved source was not changed.', 'yourstoryz'));
-            }
-        } catch (ApiException $exception) {
-            $this->notices->flash('error', $exception->userMessage());
-        }
-    }
-
-    /**
-     * Sites that had a token before the account was stored get it looked up once, instead of a warning until someone tests.
-     */
-    private function account(): string
-    {
-        $account = $this->settings->account();
-
-        if ($account !== '') {
-            return $account;
-        }
-
-        try {
-            $account = $this->accountName();
-        } catch (ApiException) {
-            return '';
-        }
-
-        $this->settings->saveAccount($account);
-
-        return $account;
     }
 
     /**
@@ -275,34 +319,11 @@ final class SettingsPage
             $this->settings->saveAccount($name);
             $this->notices->flash('success', $name !== '' ? sprintf(/* translators: %s: Name or email address of the connected YourStoryz account. */ __('Connected as %s', 'yourstoryz'), $name) : __('Connected.', 'yourstoryz'));
         } catch (ApiException $exception) {
+            if ($exception->kind === ApiException::KIND_UNAUTHORIZED) {
+                $this->settings->forgetAccount();
+            }
+
             $this->notices->flash('error', $exception->userMessage());
         }
-    }
-
-    private function nextImport(): ?string
-    {
-        $timestamp = wp_next_scheduled(ImportRunner::HOOK);
-
-        return $timestamp === false ? null : wp_date('j F, H:i', $timestamp);
-    }
-
-    /**
-     * @return array{date: string, created: int, total: int}|null
-     */
-    private function lastImport(): ?array
-    {
-        $last = get_option(ImportRunner::OPTION_LAST_IMPORT);
-
-        if (! is_array($last) || ! isset($last['time'])) {
-            return null;
-        }
-
-        $counts = wp_count_posts(PostType::NAME);
-
-        return [
-            'date' => wp_date('j F, H:i', (int) $last['time']),
-            'created' => (int) ($last['created'] ?? 0),
-            'total' => (int) ($counts->publish ?? 0) + (int) ($counts->draft ?? 0),
-        ];
     }
 }
