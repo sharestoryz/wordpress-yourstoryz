@@ -7,7 +7,6 @@
             return;
         }
 
-        // The native controls stay in the markup for visitors without JavaScript.
         video.controls = false;
         button.hidden = false;
 

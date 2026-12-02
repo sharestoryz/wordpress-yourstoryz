@@ -95,8 +95,9 @@
 }
 
 /*
- * Themes style every button, Twenty Twenty-One with `.site button:not(:hover):not(:active):not(.has-background)`
- * (specificity 0,4,1). Load order only settles ties, so this selector is one step more specific (0,5,1).
+ * Themes style every button, Twenty Twenty-One with
+ * `button:not(:hover):not(:active):not(.has-background)` (specificity 0,3,1). Load order only settles ties, so this
+ * selector is one step more specific (0,4,1).
  */
 .ys-video button.ys-video__play[data-ys-play][type="button"] {
     position: absolute;

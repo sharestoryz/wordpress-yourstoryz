@@ -114,7 +114,7 @@ final class Upgrader
                 }
 
                 if ($this->anyLegacy(self::LEGACY_OPTIONS)) {
-                    foreach ($this->legacySteps() as $step) {
+                    foreach ([$this->migrateToken(...), $this->migrateSource(...), $this->migrateLegacyImports(...), $this->migrateImportSchedule(...)] as $step) {
                         try {
                             $step();
                         } catch (Throwable $exception) {
@@ -172,19 +172,6 @@ final class Upgrader
         return version_compare((string) get_option(self::OPTION_DB_VERSION, '0'), $this->version, '<');
     }
 
-    /**
-     * @return list<callable(): void>
-     */
-    private function legacySteps(): array
-    {
-        return [
-            $this->migrateToken(...),
-            $this->migrateSource(...),
-            $this->migrateLegacyImports(...),
-            $this->migrateImportSchedule(...),
-        ];
-    }
-
     private function migrateToken(): void
     {
         if ($this->settings->hasToken()) {
@@ -200,17 +187,37 @@ final class Upgrader
             return;
         }
 
-        $selection = $this->selection200() ?? $this->selection132();
+        $legacyId = (int) $this->legacy(self::LEGACY_ID_200);
+        $legacyType = $this->legacy(self::LEGACY_TYPE_200);
+        $companyId = $legacyId > 0 && $legacyType === 'Company' ? $legacyId : null;
+        $departmentId = $legacyId > 0 && $legacyType === 'Department' ? $legacyId : null;
 
-        if ($selection === null) {
-            return;
+        if ($companyId === null && $departmentId === null) {
+            if (! $this->anyLegacy(self::LEGACY_OPTIONS_132)) {
+                return;
+            }
+
+            $legacyDepartment = (int) $this->legacy(self::LEGACY_DEPARTMENT_132);
+            $departmentId = $legacyDepartment > 0 ? $legacyDepartment : null;
         }
 
         try {
-            $companyId = $selection['department'] !== null
-                ? $this->companyOfDepartment($selection['department'])
-                : ($selection['company'] ?? $this->onlyCompany());
-            $saved = $companyId !== null && $this->source->save($companyId, $selection['department']);
+            if ($departmentId !== null) {
+                $companyId = null;
+
+                foreach ($this->source->companies() as $company) {
+                    if (in_array($departmentId, array_column($this->source->departments($company['id']), 'id'), true)) {
+                        $companyId = $company['id'];
+
+                        break;
+                    }
+                }
+            } elseif ($companyId === null) {
+                $companies = $this->source->companies();
+                $companyId = count($companies) === 1 ? $companies[0]['id'] : null;
+            }
+
+            $saved = $companyId !== null && $this->source->save($companyId, $departmentId);
         } catch (ApiException $exception) {
             if (self::isTransient($exception)) {
                 throw $exception;
@@ -275,64 +282,6 @@ final class Upgrader
             self::LEGACY_REFERENCE_META_200,
             'post',
         )));
-    }
-
-    /**
-     * @return array{company: int|null, department: int|null}|null
-     */
-    private function selection200(): ?array
-    {
-        $id = (int) $this->legacy(self::LEGACY_ID_200);
-
-        return match (true) {
-            $id <= 0 => null,
-            $this->legacy(self::LEGACY_TYPE_200) === 'Company' => ['company' => $id, 'department' => null],
-            $this->legacy(self::LEGACY_TYPE_200) === 'Department' => ['company' => null, 'department' => $id],
-            default => null,
-        };
-    }
-
-    /**
-     * @return array{company: int|null, department: int|null}|null
-     */
-    private function selection132(): ?array
-    {
-        if (! $this->anyLegacy(self::LEGACY_OPTIONS_132)) {
-            return null;
-        }
-
-        $department = (int) $this->legacy(self::LEGACY_DEPARTMENT_132);
-
-        return ['company' => null, 'department' => $department > 0 ? $department : null];
-    }
-
-    /**
-     * @throws ApiException
-     */
-    private function companyOfDepartment(int $departmentId): ?int
-    {
-        foreach ($this->source->companies() as $company) {
-            if (in_array($departmentId, array_column($this->source->departments($company['id']), 'id'), true)) {
-                return $company['id'];
-            }
-        }
-
-        return null;
-    }
-
-    private function onlyCompany(): ?int
-    {
-        try {
-            $companies = $this->source->companies();
-        } catch (ApiException $exception) {
-            if (self::isTransient($exception)) {
-                throw $exception;
-            }
-
-            return null;
-        }
-
-        return count($companies) === 1 ? $companies[0]['id'] : null;
     }
 
     /**

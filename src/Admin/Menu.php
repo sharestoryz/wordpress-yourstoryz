@@ -16,7 +16,6 @@ final class Menu
     public function register(): void
     {
         // Priority 9: WordPress adds post type submenus at 10 and the first submenu becomes the top-level link.
-        // The top level is open to editors; Settings and Preview stay manage_options, so editors land on Stories.
         add_action('admin_menu', [$this, 'addMenu'], 9);
         add_action('admin_menu', [$this, 'hideEditorLanding'], 11);
     }

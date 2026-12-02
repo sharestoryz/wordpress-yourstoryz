@@ -92,7 +92,16 @@ final class SettingsPage
         $this->notices->flash('success', __('Settings saved.', 'yourstoryz'));
 
         if (! $tokenChanged && isset($_POST['yourstoryz_company_id']) && $_POST['yourstoryz_company_id'] !== '') {
-            $this->saveSource();
+            $companyId = absint(wp_unslash($_POST['yourstoryz_company_id']));
+            $departmentInput = sanitize_text_field(wp_unslash($_POST['yourstoryz_department_id'] ?? ''));
+
+            try {
+                if (! $this->source->save($companyId, $departmentInput === '' ? null : absint($departmentInput))) {
+                    $this->notices->flash('error', __('Invalid source; the saved source was not changed.', 'yourstoryz'));
+                }
+            } catch (ApiException $exception) {
+                $this->notices->flash('error', $exception->userMessage());
+            }
         }
 
         $slugError = match ($slugResult) {
@@ -191,7 +200,31 @@ final class SettingsPage
     /**
      * The data the settings template prints, resolved up front so the template makes no API calls.
      *
-     * @return array<string, mixed>
+     * @return array{
+     *     connected: bool,
+     *     account: string,
+     *     masked: string,
+     *     source: array{
+     *         companies: list<array{id: int, name: string}>,
+     *         departments: list<array{id: int, name: string}>,
+     *         company: int,
+     *         department: int|null,
+     *         notice: array{type: string, message: string}|null,
+     *         departments_failed: bool,
+     *     }|null,
+     *     import_status: string,
+     *     auto_import: bool,
+     *     interval: string,
+     *     intervals: array<string, string>,
+     *     next_import: string|null,
+     *     last_import: array{date: string, created: int, total: int}|null,
+     *     autoplay: bool,
+     *     slug: string,
+     *     home_url: string,
+     *     archive_url: string,
+     *     archive_prefix: string|null,
+     *     urls: array{site: string, contact: string, preview: string, app_store: string, play_store: string, logo: string, app_store_badge: string, play_store_badge: string},
+     * }
      */
     public function view(): array
     {
@@ -200,6 +233,7 @@ final class SettingsPage
         $intervals = Settings::importIntervals();
         $archive = get_post_type_archive_link(PostType::NAME) ?: home_url('/').$slug.'/';
         $slugSuffix = '/'.$slug.'/';
+        $nextImport = wp_next_scheduled(ImportRunner::HOOK);
 
         return [
             'connected' => $connected,
@@ -210,7 +244,7 @@ final class SettingsPage
             'auto_import' => $this->settings->autoImport(),
             'interval' => $this->settings->importInterval(),
             'intervals' => $intervals,
-            'next_import' => $this->nextImport(),
+            'next_import' => $nextImport === false ? null : wp_date('j F, H:i', $nextImport),
             'last_import' => $this->lastImport(),
             'autoplay' => $this->settings->autoplay(),
             'slug' => $slug,
@@ -229,21 +263,6 @@ final class SettingsPage
                 'play_store_badge' => plugins_url('assets/images/get-it-on-google.png', $this->pluginFile),
             ],
         ];
-    }
-
-    private function saveSource(): void
-    {
-        $companyId = absint(wp_unslash($_POST['yourstoryz_company_id']));
-        $departmentInput = sanitize_text_field(wp_unslash($_POST['yourstoryz_department_id'] ?? ''));
-        $departmentId = $departmentInput === '' ? null : absint($departmentInput);
-
-        try {
-            if (! $this->source->save($companyId, $departmentId)) {
-                $this->notices->flash('error', __('Invalid source; the saved source was not changed.', 'yourstoryz'));
-            }
-        } catch (ApiException $exception) {
-            $this->notices->flash('error', $exception->userMessage());
-        }
     }
 
     /**
@@ -302,13 +321,6 @@ final class SettingsPage
 
             $this->notices->flash('error', $exception->userMessage());
         }
-    }
-
-    private function nextImport(): ?string
-    {
-        $timestamp = wp_next_scheduled(ImportRunner::HOOK);
-
-        return $timestamp === false ? null : wp_date('j F, H:i', $timestamp);
     }
 
     /**

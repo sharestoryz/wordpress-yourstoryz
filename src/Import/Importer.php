@@ -77,13 +77,36 @@ final class Importer
         if (isset($this->existing[$key]) || $this->legacyImports->contains($story->id, $story->video->id, $draft->contentId)) {
             $this->skipped++;
 
-            $this->retryThumbnail($story, $draft, $this->existing[$key] ?? 0);
+            // A post kept by an earlier import may lack a featured image because its download failed then.
+            $existingPostId = $this->existing[$key] ?? 0;
+
+            if ($existingPostId !== 0 && ! has_post_thumbnail($existingPostId)) {
+                $this->attachThumbnail($story, $draft, $existingPostId);
+            }
 
             return;
         }
 
         try {
-            $postId = wp_insert_post(wp_slash($this->postArguments($draft)), true);
+            $postArguments = [
+                'post_type' => PostType::NAME,
+                'post_status' => $this->settings->importStatus(),
+                'post_title' => wp_strip_all_tags($draft->title),
+                'post_content' => wp_kses_post($draft->content),
+                'meta_input' => $draft->meta,
+            ];
+
+            if ($draft->date !== '') {
+                try {
+                    $date = new DateTimeImmutable($draft->date);
+
+                    $postArguments['post_date'] = $date->setTimezone(wp_timezone())->format('Y-m-d H:i:s');
+                    $postArguments['post_date_gmt'] = $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+                } catch (Throwable) {
+                }
+            }
+
+            $postId = wp_insert_post(wp_slash($postArguments), true);
 
             if ($postId instanceof WP_Error) {
                 $this->fail(sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): %3$s', 'yourstoryz'), $story->id, $draft->lang, $postId->get_error_message()));
@@ -106,84 +129,35 @@ final class Importer
         }
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function postArguments(PostDraft $draft): array
-    {
-        $arguments = [
-            'post_type' => PostType::NAME,
-            'post_status' => $this->settings->importStatus(),
-            'post_title' => wp_strip_all_tags($draft->title),
-            'post_content' => wp_kses_post($draft->content),
-            'meta_input' => $draft->meta,
-        ];
-
-        if ($draft->date === '') {
-            return $arguments;
-        }
-
-        try {
-            $date = new DateTimeImmutable($draft->date);
-        } catch (Throwable) {
-            return $arguments;
-        }
-
-        $arguments['post_date'] = $date->setTimezone(wp_timezone())->format('Y-m-d H:i:s');
-        $arguments['post_date_gmt'] = $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-
-        return $arguments;
-    }
-
-    /**
-     * A post kept by an earlier import may have no featured image because its download failed then.
-     * Only the thumbnail is retried; the post itself stays as the editor left it.
-     */
-    private function retryThumbnail(SourceStory $story, PostDraft $draft, int $postId): void
-    {
-        if ($postId === 0 || has_post_thumbnail($postId)) {
-            return;
-        }
-
-        $this->attachThumbnail($story, $draft, $postId);
-    }
-
     private function attachThumbnail(SourceStory $story, PostDraft $draft, int $postId): void
     {
         $videoId = $story->video->id;
 
         if (! array_key_exists($videoId, $this->attachments)) {
-            $this->attachments[$videoId] = $this->sideload($story, $draft, $postId);
+            if (! function_exists('media_sideload_image')) {
+                require_once ABSPATH.'wp-admin/includes/media.php';
+                require_once ABSPATH.'wp-admin/includes/file.php';
+                require_once ABSPATH.'wp-admin/includes/image.php';
+            }
+
+            try {
+                $attachmentId = media_sideload_image($story->video->thumbnailUrl, $postId, $draft->title, 'id');
+            } catch (Throwable $throwable) {
+                $attachmentId = new WP_Error('sideload_exception', $throwable->getMessage());
+            }
+
+            if ($attachmentId instanceof WP_Error) {
+                $this->messages[] = sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): thumbnail not downloaded: %3$s', 'yourstoryz'), $story->id, $draft->lang, $attachmentId->get_error_message());
+                $this->attachments[$videoId] = null;
+            } else {
+                update_post_meta($attachmentId, StoryMeta::VIDEO_ID, (string) $videoId);
+                $this->attachments[$videoId] = (int) $attachmentId;
+            }
         }
 
         if ($this->attachments[$videoId] !== null) {
             set_post_thumbnail($postId, $this->attachments[$videoId]);
         }
-    }
-
-    private function sideload(SourceStory $story, PostDraft $draft, int $postId): ?int
-    {
-        if (! function_exists('media_sideload_image')) {
-            require_once ABSPATH.'wp-admin/includes/media.php';
-            require_once ABSPATH.'wp-admin/includes/file.php';
-            require_once ABSPATH.'wp-admin/includes/image.php';
-        }
-
-        try {
-            $attachmentId = media_sideload_image($story->video->thumbnailUrl, $postId, $draft->title, 'id');
-        } catch (Throwable $throwable) {
-            $attachmentId = new WP_Error('sideload_exception', $throwable->getMessage());
-        }
-
-        if ($attachmentId instanceof WP_Error) {
-            $this->messages[] = sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): thumbnail not downloaded: %3$s', 'yourstoryz'), $story->id, $draft->lang, $attachmentId->get_error_message());
-
-            return null;
-        }
-
-        update_post_meta($attachmentId, StoryMeta::VIDEO_ID, (string) $story->video->id);
-
-        return (int) $attachmentId;
     }
 
     private function fail(string $message): void

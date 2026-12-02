@@ -155,9 +155,9 @@ it('renders nothing for a post that is not a story', function () {
 });
 
 it('features the newest story on the first page of the overview', function () {
-    $query = yourstoryzArchiveQuery([yourstoryzPagePost(1, 'Nieuwste'), yourstoryzPagePost(2, 'Tweede')], 63);
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([yourstoryzPagePost(1, 'Nieuwste'), yourstoryzPagePost(2, 'Tweede')], 63);
 
-    $html = yourstoryzStoryPage()->archive($query);
+    $html = yourstoryzStoryPage()->archive();
 
     expect($html)->toContain('>Stories</h1>')
         ->toContain('63 stories')
@@ -173,22 +173,26 @@ it('builds the featured excerpt without the repeated title when there is no hand
     $story = yourstoryzPagePost(1, 'Nieuwste');
     $story->post_content = "<!-- wp:heading -->\n<h1>Nieuwste</h1>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>Eerste zin.</p>\n<!-- /wp:paragraph -->";
 
-    $html = yourstoryzStoryPage()->archive(yourstoryzArchiveQuery([$story], 1));
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([$story], 1);
+
+    $html = yourstoryzStoryPage()->archive();
 
     expect($html)->toContain('Eerste zin.')->not->toContain('Visitors experienced live demos.')->not->toContain('>Nieuwste</h1>');
 });
 
 it('shows every story as a card after the first page', function () {
     $GLOBALS['yourstoryz_paged'] = 2;
-    $query = yourstoryzArchiveQuery([yourstoryzPagePost(8, 'Achtste')], 9);
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([yourstoryzPagePost(8, 'Achtste')], 9);
 
-    $html = yourstoryzStoryPage()->archive($query);
+    $html = yourstoryzStoryPage()->archive();
 
     expect($html)->toContain('>Achtste</h2>')->not->toContain('Latest');
 });
 
 it('says so when there are no stories', function () {
-    expect(yourstoryzStoryPage()->archive(yourstoryzArchiveQuery([], 0)))->toContain('No stories found.');
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([], 0);
+
+    expect(yourstoryzStoryPage()->archive())->toContain('No stories found.');
 });
 
 it('drops an opening heading that repeats the title', function () {

@@ -93,7 +93,6 @@ final class ImportRunner
                 @set_time_limit(0);
             }
 
-            // The catalog is cached for 10 minutes; an import must see the current API state, so drop the cache first.
             $this->catalog->refresh($source);
             $stories = $this->catalog->load($source)['stories'];
 

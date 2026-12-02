@@ -54,7 +54,6 @@ beforeEach(function () {
     Monkey\setUp();
 });
 
-// Front-end renders call these on every story; a test that cares stubs them again.
 pest()->beforeEach(function () {
     Functions\when('wp_enqueue_script')->justReturn(null);
     Functions\when('wp_enqueue_style')->justReturn(null);

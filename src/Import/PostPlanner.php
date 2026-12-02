@@ -25,7 +25,22 @@ final class PostPlanner
         ));
 
         $drafts = array_map(
-            fn (SourceContent $content): PostDraft => $this->newsDraft($story, $content),
+            function (SourceContent $content) use ($story): PostDraft {
+                $hashtags = array_map(
+                    fn (string $hashtag): string => trim(ltrim(trim($hashtag), '#')),
+                    $content->selectedHashtags,
+                );
+
+                return new PostDraft(
+                    title: $content->title,
+                    content: $this->markdown->fromMarkdown($content->content),
+                    tags: array_values(array_unique(array_filter([$content->lang, ...$hashtags]))),
+                    meta: $this->meta($story, $content->lang, (string) $content->id),
+                    date: $content->createdAt,
+                    lang: $content->lang,
+                    contentId: $content->id,
+                );
+            },
             $news,
         );
 
@@ -35,49 +50,18 @@ final class PostPlanner
         ) !== [];
 
         if (! $hasDutchNews) {
-            array_unshift($drafts, $this->generalDraft($story));
+            array_unshift($drafts, new PostDraft(
+                title: $story->title,
+                content: $this->markdown->fromPlainText($story->description),
+                tags: [self::DEFAULT_LANG],
+                meta: $this->meta($story, self::DEFAULT_LANG, ''),
+                date: $story->createdAt,
+                lang: self::DEFAULT_LANG,
+                contentId: null,
+            ));
         }
 
         return $drafts;
-    }
-
-    private function newsDraft(SourceStory $story, SourceContent $content): PostDraft
-    {
-        return new PostDraft(
-            title: $content->title,
-            content: $this->markdown->fromMarkdown($content->content),
-            tags: $this->tags($content),
-            meta: $this->meta($story, $content->lang, (string) $content->id),
-            date: $content->createdAt,
-            lang: $content->lang,
-            contentId: $content->id,
-        );
-    }
-
-    private function generalDraft(SourceStory $story): PostDraft
-    {
-        return new PostDraft(
-            title: $story->title,
-            content: $this->markdown->fromPlainText($story->description),
-            tags: [self::DEFAULT_LANG],
-            meta: $this->meta($story, self::DEFAULT_LANG, ''),
-            date: $story->createdAt,
-            lang: self::DEFAULT_LANG,
-            contentId: null,
-        );
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function tags(SourceContent $content): array
-    {
-        $hashtags = array_map(
-            fn (string $hashtag): string => trim(ltrim(trim($hashtag), '#')),
-            $content->selectedHashtags,
-        );
-
-        return array_values(array_unique(array_filter([$content->lang, ...$hashtags])));
     }
 
     /**

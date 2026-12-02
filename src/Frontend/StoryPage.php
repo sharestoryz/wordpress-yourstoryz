@@ -51,7 +51,7 @@ final class StoryPage
         }
 
         if ($archive) {
-            return $this->archive($GLOBALS['wp_query']);
+            return $this->archive();
         }
 
         $story = get_queried_object();
@@ -81,8 +81,10 @@ final class StoryPage
         return $this->wrap((string) ob_get_clean());
     }
 
-    public function archive(WP_Query $query): string
+    public function archive(): string
     {
+        $query = $GLOBALS['wp_query'];
+
         /** @var list<WP_Post> $posts */
         $posts = array_values(array_filter($query->posts, fn (mixed $post): bool => $post instanceof WP_Post));
         $firstPage = max(1, (int) get_query_var('paged')) === 1;
