@@ -17,6 +17,8 @@ final class ReelsBlock
 
     private const MAX_COUNT = 20;
 
+    private const EXCERPT_WORDS = 30;
+
     public function __construct(
         private readonly TemplateLoader $loader = new TemplateLoader,
         private readonly string $directory = YOURSTORYZ_DIR,
@@ -103,7 +105,7 @@ final class ReelsBlock
     {
         return StoryCard::fromPost($post) + [
             'video_url' => (string) get_post_meta($post->ID, StoryMeta::VIDEO_URL, true),
-            'excerpt' => get_the_excerpt($post),
+            'excerpt' => StoryCard::excerpt($post, self::EXCERPT_WORDS),
             'tags' => array_map(
                 fn (array $tag): array => ['name' => html_entity_decode($tag['name'], ENT_QUOTES, 'UTF-8')] + $tag,
                 StoryCard::tags($post->ID),

@@ -62,6 +62,11 @@ beforeEach(function () {
     Functions\when('get_permalink')->alias(fn (WP_Post $post): string => 'https://example.test/story/'.$post->ID);
     Functions\when('get_the_title')->alias(fn (WP_Post $post): string => $post->post_title);
     Functions\when('get_the_excerpt')->alias(fn (WP_Post $post): string => 'Excerpt of '.$post->ID);
+    Functions\when('has_excerpt')->justReturn(true);
+    Functions\when('post_password_required')->justReturn(false);
+    Functions\when('strip_shortcodes')->returnArg();
+    Functions\when('wp_strip_all_tags')->alias(fn (string $text): string => trim(strip_tags($text)));
+    Functions\when('wp_trim_words')->returnArg();
     Functions\when('get_the_tags')->alias(fn (int $id): array => array_map(function (string $name): WP_Term {
         $tag = new WP_Term;
         $tag->name = $name;
@@ -288,4 +293,16 @@ it('hands the player a valid, escaped JSON list that cannot close the script ele
             'lang' => 'NL',
             'tags' => [['name' => 'Events', 'url' => 'https://example.test/tag/events']],
         ]);
+});
+
+it('builds the player excerpt from the content without the heading that repeats the title', function () {
+    Functions\when('has_excerpt')->justReturn(false);
+    $story = yourstoryzReel(1, 'Hyperloop');
+    $story->post_content = '<!-- wp:heading --><h1>Hyperloop</h1><!-- /wp:heading --><p>A look at the test track.</p>';
+    WP_Query::$stories = [$story];
+
+    $html = yourstoryzReelsBlock()->render();
+
+    expect($html)->toContain('"excerpt":"A look at the test track."')
+        ->and($html)->not->toContain('"excerpt":"Hyperloop');
 });
