@@ -27,7 +27,7 @@ for item in YourStoryz.php uninstall.php readme.txt src templates blocks languag
 done
 
 mkdir -p "$package/assets"
-cp -R assets/images assets/build "$package/assets/"
+cp -R assets/admin assets/images assets/js assets/build "$package/assets/"
 
 cd "$root/build"
 zip -rq "yourstoryz-$version.zip" yourstoryz
