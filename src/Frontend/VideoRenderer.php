@@ -45,8 +45,9 @@ final class VideoRenderer
             return $video;
         }
 
-        // video.js shows the play button and hides the native controls until the video plays.
+        // video.js shows the play button and hides the native controls until the video plays; the stylesheet styles that button.
         wp_enqueue_script(Assets::VIDEO_HANDLE);
+        wp_enqueue_style(Assets::HANDLE);
 
         return '<div class="ys-video ys:relative" data-ys-video>'.$video
             .'<button type="button" class="ys-video__play" data-ys-play hidden aria-label="'.esc_attr__('Play video', 'yourstoryz').'">'

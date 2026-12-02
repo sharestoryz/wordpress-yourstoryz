@@ -125,8 +125,20 @@ it('adds a play button and loads its script while autoplay is off', function () 
         ->and($scripts)->toBe(['yourstoryz-video']);
 });
 
+it('loads the frontend stylesheet itself so the play button is styled outside story pages', function () {
+    $styles = [];
+    Functions\when('wp_enqueue_style')->alias(function (string $handle) use (&$styles): void {
+        $styles[] = $handle;
+    });
+
+    (new VideoRenderer)->render('https://cdn.test/a.mp4', null);
+
+    expect($styles)->toBe(['yourstoryz-frontend']);
+});
+
 it('leaves the play button and its script out when the video autoplays', function () {
     Functions\expect('wp_enqueue_script')->never();
+    Functions\expect('wp_enqueue_style')->never();
 
     expect(yourstoryzAutoplayPost(true, 12)->renderPost(12))
         ->toStartWith('<video ')

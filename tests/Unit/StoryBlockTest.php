@@ -84,7 +84,7 @@ it('renders the video, title and content of a published story', function () {
 it('enqueues the stylesheet only when a story is output', function () {
     yourstoryzStoryBlock()->render(['storyId' => 12]);
 
-    expect($GLOBALS['yourstoryz_styles'])->toBe(['yourstoryz-frontend']);
+    expect(array_values(array_unique($GLOBALS['yourstoryz_styles'])))->toBe(['yourstoryz-frontend']);
 
     $GLOBALS['yourstoryz_styles'] = [];
     yourstoryzStoryBlock()->render(['storyId' => 999]);
