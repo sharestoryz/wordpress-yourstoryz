@@ -792,3 +792,111 @@ msgstr ""
 msgctxt "block description"
 msgid "Shows the video of the current story."
 msgstr ""
+
+#: templates/parts/reels.php
+msgid "All"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Filter by tag"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Previous reels"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Next reels"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Close"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Previous reel"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Next reel"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Turn sound on"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Turn sound off"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Read the story"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Swipe for the next reel"
+msgstr ""
+
+#: templates/parts/reels.php
+msgid "Use the arrow keys to browse and Escape to close"
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Content"
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Number of reels"
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Show tag filter"
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Buttons above the row to filter by topic."
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Playback"
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Silent preview"
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Plays on hover, or on mobile when the reel is in view. Off with reduced motion."
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Open in player"
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Off: a click goes straight to the story page."
+msgstr ""
+
+#: blocks/reels/editor.js
+msgid "Server-side render in the editor; the player opens only on the frontend."
+msgstr ""
+
+#: blocks/reels/block.json
+msgctxt "block title"
+msgid "Reels"
+msgstr ""
+
+#: blocks/reels/block.json
+msgctxt "block description"
+msgid "Shows portrait stories as a swipeable row with a player."
+msgstr ""
+
+#: blocks/reels/block.json
+msgctxt "block style label"
+msgid "Standard"
+msgstr ""
+
+#: blocks/reels/block.json
+msgctxt "block style label"
+msgid "Stage"
+msgstr ""
