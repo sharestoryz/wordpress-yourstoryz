@@ -7,8 +7,10 @@ use YourStoryz\Api\GatewayProvider;
 use YourStoryz\Settings;
 use YourStoryz\SourceSettings;
 use YourStoryz\Upgrade\Upgrader;
+use YourStoryz\Vendor\Saloon\Exceptions\Request\FatalRequestException;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockClient;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockResponse;
+use YourStoryz\Vendor\Saloon\Http\PendingRequest;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\Requests\Companies\GetCompanies;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\Requests\Companies\GetDepartments;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\YourStoryz;
@@ -17,6 +19,7 @@ beforeEach(function () {
     $this->store = [];
     $this->cleared = [];
     $this->scheduled = [];
+    $this->scheduledAt = [];
     $this->cap = true;
 
     Functions\when('get_option')->alias(fn ($key, $default = false) => $this->store[$key] ?? $default);
@@ -40,16 +43,27 @@ beforeEach(function () {
         return true;
     });
     Functions\when('__')->returnArg();
-    Functions\when('get_transient')->justReturn(false);
-    Functions\when('set_transient')->justReturn(true);
+    $this->transients = [];
+    Functions\when('get_transient')->alias(fn ($key) => $this->transients[$key] ?? false);
+    Functions\when('set_transient')->alias(function ($key, $value, $ttl) {
+        $this->transients[$key] = $value;
+
+        return true;
+    });
     Functions\when('wp_clear_scheduled_hook')->alias(function ($hook) {
         $this->cleared[] = $hook;
 
         return 1;
     });
     Functions\when('wp_next_scheduled')->justReturn(false);
+    Functions\when('wp_get_schedules')->justReturn([
+        'hourly' => ['interval' => 3600],
+        'daily' => ['interval' => 86400],
+        'weekly' => ['interval' => 604800],
+    ]);
     Functions\when('wp_schedule_event')->alias(function ($time, $interval, $hook) {
         $this->scheduled[] = [$interval, $hook];
+        $this->scheduledAt[] = $time;
 
         return true;
     });
@@ -146,8 +160,8 @@ it('is idempotent', function () {
 it('only sets the db version on a fresh install', function () {
     ($this->upgrader)()->maybeRun();
 
-    expect($this->store)->toBe(['yourstoryz_db_version' => '2.1.0'])
-        ->and($this->cleared)->toBe([])
+    expect($this->store)->toBe(['yourstoryz_flush_rewrite' => '1', 'yourstoryz_db_version' => '2.1.0'])
+        ->and($this->cleared)->toBe(['yourstoryz_cron_event', 'yourstoryz_api_fetch'])
         ->and($this->scheduled)->toBe([])
         ->and($this->requests)->toBe(0);
 });
@@ -222,15 +236,111 @@ it('leaves the source empty with a notice when the department is not found', fun
         ->and($this->store['yourstoryz_token'])->toBe('abc');
 });
 
-it('leaves the source empty with a notice and still finishes on an API error', function () {
+it('gives up with a notice and still finishes on a permanent API error', function (int $status) {
     $this->store = ['yourstoryz_api_token' => 'abc', 'yourstoryz_storiable_type' => 'Department', 'yourstoryz_storiable_id' => '5'];
 
-    ($this->upgrader)([GetCompanies::class => MockResponse::make([], 500)])->maybeRun();
+    ($this->upgrader)([GetCompanies::class => MockResponse::make([], $status)])->maybeRun();
 
     expect($this->store)->not->toHaveKey('yourstoryz_source')
         ->and($this->store['yourstoryz_upgrade_notice'])->toBe('source')
         ->and($this->store['yourstoryz_db_version'])->toBe('2.1.0')
-        ->and($this->cleared)->toContain('yourstoryz_cron_event', 'yourstoryz_api_fetch');
+        ->and($this->cleared)->toContain('yourstoryz_cron_event', 'yourstoryz_api_fetch')
+        ->and($this->store)->not->toHaveKey('yourstoryz_upgrade_lock');
+})->with([401, 404]);
+
+it('retries on the next admin_init after a transient API error in the source step', function (callable|MockResponse $response) {
+    ini_set('error_log', '/dev/null');
+    $this->store = ['yourstoryz_api_token' => 'abc', 'yourstoryz_storiable_type' => 'Department', 'yourstoryz_storiable_id' => '5'];
+    $this->referenceIds = ['101'];
+
+    ($this->upgrader)([GetCompanies::class => $response])->maybeRun();
+
+    expect($this->store)->not->toHaveKeys(['yourstoryz_db_version', 'yourstoryz_upgrade_notice', 'yourstoryz_upgrade_lock', 'yourstoryz_source', 'yourstoryz_legacy_imports'])
+        ->and($this->scheduled)->toBe([]);
+
+    unset($this->transients['yourstoryz_upgrade_retry']);
+    ($this->upgrader)()->maybeRun();
+
+    expect($this->store['yourstoryz_db_version'])->toBe('2.1.0')
+        ->and($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 5])
+        ->and($this->store['yourstoryz_legacy_imports']['story_ids'])->toBe([101])
+        ->and($this->scheduled)->toBe([['daily', 'yourstoryz_import']]);
+})->with([
+    '500' => fn () => MockResponse::make([], 500),
+    '503' => fn () => MockResponse::make([], 503),
+    '408' => fn () => MockResponse::make([], 408),
+    '429' => fn () => MockResponse::make([], 429),
+    'unreachable' => fn () => fn (PendingRequest $request) => throw new FatalRequestException(new Exception('timeout'), $request),
+]);
+
+it('postpones the upgrade when the API is down while resolving the only company', function () {
+    ini_set('error_log', '/dev/null');
+    $this->store = ['yourstoryz_plugin_change_token' => 'abc'];
+
+    ($this->upgrader)([GetCompanies::class => MockResponse::make([], 502)])->maybeRun();
+
+    expect($this->store)->not->toHaveKeys(['yourstoryz_db_version', 'yourstoryz_upgrade_notice', 'yourstoryz_upgrade_lock']);
+});
+
+it('flags a rewrite flush whenever the stored version differs', function () {
+    $this->store = ['yourstoryz_db_version' => '2.0.1'];
+
+    ($this->upgrader)()->maybeRun();
+
+    expect($this->store['yourstoryz_flush_rewrite'])->toBe('1');
+});
+
+it('does not flag a rewrite flush when the version is current', function () {
+    $this->store = ['yourstoryz_db_version' => '2.1.0'];
+
+    ($this->upgrader)()->maybeRun();
+
+    expect($this->store)->not->toHaveKey('yourstoryz_flush_rewrite');
+});
+
+it('clears the legacy cron hooks without legacy options, but only while the db version is missing', function () {
+    ($this->upgrader)()->maybeRun();
+
+    expect($this->cleared)->toBe(['yourstoryz_cron_event', 'yourstoryz_api_fetch']);
+
+    $this->cleared = [];
+    ($this->upgrader)(null, '2.1.1')->maybeRun();
+
+    expect($this->cleared)->toBe([]);
+});
+
+it('runs the steps in order: token, source, legacy imports, schedule', function () {
+    $this->store = ['yourstoryz_api_token' => 'abc', 'yourstoryz_storiable_type' => 'Company', 'yourstoryz_storiable_id' => '116'];
+    $order = [];
+    Functions\when('update_option')->alias(function ($key, $value) use (&$order) {
+        $this->store[$key] = $value;
+        $order[] = $key;
+
+        return true;
+    });
+    Functions\when('wp_schedule_event')->alias(function () use (&$order) {
+        $order[] = 'schedule';
+
+        return true;
+    });
+    $this->referenceIds = ['101'];
+
+    ($this->upgrader)()->maybeRun();
+
+    $steps = array_values(array_intersect($order, ['yourstoryz_token', 'yourstoryz_source', 'yourstoryz_legacy_imports', 'schedule']));
+
+    expect($steps)->toBe(['yourstoryz_token', 'yourstoryz_source', 'yourstoryz_legacy_imports', 'schedule']);
+});
+
+it('plans the first scheduled import one interval from now', function () {
+    $this->store = ['yourstoryz_api_token' => 'abc'];
+
+    $before = time();
+    ($this->upgrader)()->maybeRun();
+
+    expect($this->scheduledAt)->toHaveCount(1)
+        ->and($this->scheduledAt[0])->toBeGreaterThanOrEqual($before + 86400)
+        ->and($this->scheduledAt[0])->toBeLessThanOrEqual(time() + 86400);
 });
 
 it('uses the only company for 1.3.2 without a department', function () {
@@ -505,4 +615,25 @@ it('ignores a corrupt processed ids option', function () {
     ($this->upgrader)()->maybeRun();
 
     expect($this->store['yourstoryz_legacy_imports'])->toBe(['story_ids' => [], 'video_ids' => [], 'content_ids' => []]);
+});
+
+it('backs off for five minutes after a transient abort and makes no API call meanwhile', function () {
+    ini_set('error_log', '/dev/null');
+    $this->store = ['yourstoryz_api_token' => 'abc', 'yourstoryz_storiable_type' => 'Company', 'yourstoryz_storiable_id' => '116'];
+
+    ($this->upgrader)([GetCompanies::class => MockResponse::make([], 503)])->maybeRun();
+    $requests = $this->requests;
+
+    expect($this->transients)->toHaveKey('yourstoryz_upgrade_retry');
+
+    ($this->upgrader)()->maybeRun();
+
+    expect($this->requests)->toBe($requests)
+        ->and($this->store)->not->toHaveKey('yourstoryz_db_version');
+
+    unset($this->transients['yourstoryz_upgrade_retry']);
+    ($this->upgrader)()->maybeRun();
+
+    expect($this->requests)->toBeGreaterThan($requests)
+        ->and($this->store['yourstoryz_db_version'])->toBe('2.1.0');
 });

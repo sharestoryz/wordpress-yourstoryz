@@ -98,6 +98,8 @@ it('follows the autoplay setting', function () {
         ->not->toContain('muted');
 
     Functions\when('get_option')->justReturn('1');
+    Functions\when('get_queried_object_id')->justReturn(12);
+    $GLOBALS['yourstoryz_wp']['singular'] = true;
 
     expect(yourstoryzVideoBlock()->render([], '', yourstoryzBlockWithContext(['postId' => 12])))
         ->toContain('autoplay')

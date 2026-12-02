@@ -13,6 +13,12 @@ beforeEach(function () {
     $this->deletedTransients = [];
 
     Functions\when('get_option')->alias(fn ($key, $default = false) => $this->store[$key] ?? $default);
+    Functions\when('wp_get_schedules')->justReturn([
+        'hourly' => ['interval' => 3600],
+        'twicedaily' => ['interval' => 43200],
+        'daily' => ['interval' => 86400],
+        'weekly' => ['interval' => 604800],
+    ]);
     Functions\when('add_option')->alias(function ($key, $value) {
         if (array_key_exists($key, $this->store)) {
             return false;
@@ -298,4 +304,23 @@ it('still runs a manual import when auto import is off', function () {
     $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = [];
 
     expect($this->runner->run()['status'])->toBe(ImportRunner::STATUS_DONE);
+});
+
+it('plans the first run one interval from now instead of immediately', function () {
+    $this->store['yourstoryz_import_interval'] = 'weekly';
+    $times = [];
+    Functions\when('wp_clear_scheduled_hook')->justReturn(1);
+    Functions\when('wp_next_scheduled')->justReturn(false);
+    Functions\when('wp_schedule_event')->alias(function ($time) use (&$times) {
+        $times[] = $time;
+
+        return true;
+    });
+
+    $before = time();
+    ImportRunner::reschedule();
+
+    expect($times)->toHaveCount(1)
+        ->and($times[0])->toBeGreaterThanOrEqual($before + 604800)
+        ->and($times[0])->toBeLessThanOrEqual(time() + 604800);
 });

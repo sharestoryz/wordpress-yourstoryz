@@ -67,6 +67,7 @@ final class SettingsPage
         }
 
         $slugResult = Settings::SLUG_UNCHANGED;
+        $schedule = [$this->settings->autoImport(), $this->settings->importInterval()];
 
         // The onboarding form posts only the token; the other fields, the slug among them, appear once connected.
         // Without this check the missing checkboxes would read as "off".
@@ -80,7 +81,9 @@ final class SettingsPage
             $this->settings->saveImportInterval(sanitize_text_field(wp_unslash($_POST['yourstoryz_import_interval'])));
         }
 
-        ImportRunner::reschedule();
+        if ($schedule !== [$this->settings->autoImport(), $this->settings->importInterval()]) {
+            ImportRunner::reschedule();
+        }
 
         $this->notices->flash('success', __('Settings saved.', 'yourstoryz'));
 

@@ -78,9 +78,20 @@ beforeEach(function () {
 
         return true;
     });
-    Functions\when('wp_clear_scheduled_hook')->justReturn(1);
+    $this->rescheduled = 0;
+    Functions\when('wp_clear_scheduled_hook')->alias(function (): int {
+        $this->rescheduled++;
+
+        return 1;
+    });
     Functions\when('wp_next_scheduled')->justReturn(false);
     Functions\when('wp_schedule_event')->justReturn(true);
+    Functions\when('wp_get_schedules')->justReturn([
+        'hourly' => ['interval' => 3600],
+        'twicedaily' => ['interval' => 43200],
+        'daily' => ['interval' => 86400],
+        'weekly' => ['interval' => 604800],
+    ]);
     Functions\when('admin_url')->returnArg();
     Functions\when('add_query_arg')->justReturn('/redirect');
     Functions\when('wp_safe_redirect')->alias(function (): never {
@@ -249,3 +260,17 @@ function yourstoryzStubRender(): void
     Functions\when('absint')->alias(fn (mixed $value): int => abs((int) $value));
     Functions\when('wp_date')->justReturn('25 november, 03:00');
 }
+
+it('reschedules only when auto-import or the interval changed', function (array $stored, array $post, int $expected) {
+    $this->store += ['yourstoryz_token' => 'secret'] + $stored;
+
+    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen'] + $post);
+
+    expect($this->rescheduled)->toBe($expected);
+})->with([
+    'autoplay ticked, schedule untouched' => [['yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'daily'], ['yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'daily', 'yourstoryz_autoplay' => '1'], 0],
+    'defaults, nothing posted for the schedule' => [[], ['yourstoryz_auto_import' => '1', 'yourstoryz_autoplay' => '1'], 0],
+    'interval changed' => [['yourstoryz_import_interval' => 'daily'], ['yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'weekly'], 1],
+    'auto-import switched off' => [['yourstoryz_auto_import' => '1'], ['yourstoryz_import_interval' => 'daily'], 1],
+    'auto-import switched on' => [['yourstoryz_auto_import' => '0'], ['yourstoryz_auto_import' => '1'], 1],
+]);

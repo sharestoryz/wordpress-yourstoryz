@@ -24,7 +24,11 @@ final class Upgrader
 
     public const OPTION_LOCK = 'yourstoryz_upgrade_lock';
 
+    public const TRANSIENT_RETRY = 'yourstoryz_upgrade_retry';
+
     private const LOCK_TTL = 300;
+
+    private const RETRY_DELAY = 5 * 60;
 
     public const LEGACY_TOKEN_132 = 'yourstoryz_plugin_change_token';
 
@@ -84,7 +88,7 @@ final class Upgrader
 
     public function maybeRun(): void
     {
-        if (! $this->needsUpgrade()) {
+        if (! $this->needsUpgrade() || get_transient(self::TRANSIENT_RETRY) !== false) {
             return;
         }
 
@@ -101,13 +105,30 @@ final class Upgrader
         }
 
         try {
-            if (get_option(self::OPTION_DB_VERSION, false) === false && $this->anyLegacy(self::LEGACY_OPTIONS)) {
-                foreach ($this->legacySteps() as $step) {
-                    try {
-                        $step();
-                    } catch (Throwable $exception) {
-                        add_option(self::OPTION_NOTICE, 'failed', '', false);
-                        error_log('YourStoryz upgrade step failed: '.$exception::class.': '.$exception->getMessage());
+            // Slug and rewrite rules can differ between versions; PostType flushes once on init.
+            update_option(Settings::OPTION_FLUSH_REWRITE, '1', true);
+
+            if (get_option(self::OPTION_DB_VERSION, false) === false) {
+                foreach (self::LEGACY_CRON_HOOKS as $hook) {
+                    wp_clear_scheduled_hook($hook);
+                }
+
+                if ($this->anyLegacy(self::LEGACY_OPTIONS)) {
+                    foreach ($this->legacySteps() as $step) {
+                        try {
+                            $step();
+                        } catch (Throwable $exception) {
+                            if ($exception instanceof ApiException && self::isTransient($exception)) {
+                                // Leave the db version unwritten and back off, so a timing-out API does not slow every admin page.
+                                set_transient(self::TRANSIENT_RETRY, time(), self::RETRY_DELAY);
+                                error_log('YourStoryz upgrade postponed, API unavailable: '.$exception->getMessage());
+
+                                return;
+                            }
+
+                            add_option(self::OPTION_NOTICE, 'failed', '', false);
+                            error_log('YourStoryz upgrade step failed: '.$exception::class.': '.$exception->getMessage());
+                        }
                     }
                 }
             }
@@ -116,6 +137,14 @@ final class Upgrader
         } finally {
             delete_option(self::OPTION_LOCK);
         }
+    }
+
+    /**
+     * No response (connection error, timeout), a 408, 429 or 5xx is worth a retry; 401, 404 and the like will not change.
+     */
+    private static function isTransient(ApiException $exception): bool
+    {
+        return $exception->kind === ApiException::KIND_UNREACHABLE || in_array($exception->status, [408, 429], true) || $exception->status >= 500;
     }
 
     public function renderNotice(): void
@@ -151,8 +180,8 @@ final class Upgrader
         return [
             $this->migrateToken(...),
             $this->migrateSource(...),
-            $this->migrateImportSchedule(...),
             $this->migrateLegacyImports(...),
+            $this->migrateImportSchedule(...),
         ];
     }
 
@@ -182,7 +211,11 @@ final class Upgrader
                 ? $this->companyOfDepartment($selection['department'])
                 : ($selection['company'] ?? $this->onlyCompany());
             $saved = $companyId !== null && $this->source->save($companyId, $selection['department']);
-        } catch (ApiException) {
+        } catch (ApiException $exception) {
+            if (self::isTransient($exception)) {
+                throw $exception;
+            }
+
             $saved = false;
         }
 
@@ -207,10 +240,6 @@ final class Upgrader
 
         if ($this->hasLegacyOption(self::LEGACY_AUTOPLAY_132)) {
             $this->settings->saveAutoplay($this->legacy(self::LEGACY_AUTOPLAY_132) === '1');
-        }
-
-        foreach (self::LEGACY_CRON_HOOKS as $hook) {
-            wp_clear_scheduled_hook($hook);
         }
 
         ImportRunner::reschedule();
@@ -295,7 +324,11 @@ final class Upgrader
     {
         try {
             $companies = $this->source->companies();
-        } catch (ApiException) {
+        } catch (ApiException $exception) {
+            if (self::isTransient($exception)) {
+                throw $exception;
+            }
+
             return null;
         }
 

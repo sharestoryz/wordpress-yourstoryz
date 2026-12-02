@@ -47,7 +47,10 @@ final class ImportRunner
         $settings = new Settings;
 
         if ($settings->autoImport() && ! wp_next_scheduled(self::HOOK)) {
-            wp_schedule_event(time(), $settings->importInterval(), self::HOOK);
+            $interval = $settings->importInterval();
+
+            // The first run is one interval away, so saving settings or upgrading never starts an import right away.
+            wp_schedule_event(time() + (int) (wp_get_schedules()[$interval]['interval'] ?? 0), $interval, self::HOOK);
         }
     }
 

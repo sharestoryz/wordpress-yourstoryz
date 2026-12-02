@@ -86,12 +86,31 @@ it('renders no autoplay or muted attributes by default', function () {
         ->not->toContain('muted');
 });
 
-it('renders autoplay muted playsinline when the setting is on', function () {
+function yourstoryzAutoplayPost(bool $singular, int $queried): VideoRenderer
+{
     Functions\when('get_option')->justReturn('1');
+    yourstoryzWpState(['singular' => $singular]);
+    Functions\when('get_queried_object_id')->justReturn($queried);
 
-    expect((new VideoRenderer)->render('https://cdn.test/a.mp4', null))
+    return new VideoRenderer;
+}
+
+it('renders autoplay muted playsinline for the queried story when the setting is on', function () {
+    expect(yourstoryzAutoplayPost(true, 12)->renderPost(12))
         ->toContain(' controls preload="none" playsinline autoplay muted');
 });
+
+it('does not autoplay a story card, block or shortcode that is not the queried story', function (bool $singular, int $queried) {
+    Functions\when('wp_enqueue_script')->justReturn(null);
+
+    expect(yourstoryzAutoplayPost($singular, $queried)->renderPost(12))
+        ->not->toContain('autoplay')
+        ->not->toContain('muted')
+        ->toContain('data-ys-play');
+})->with([
+    'archive or other page' => [false, 12],
+    'another story is queried' => [true, 99],
+]);
 
 it('adds a play button and loads its script while autoplay is off', function () {
     $scripts = [];
@@ -107,10 +126,9 @@ it('adds a play button and loads its script while autoplay is off', function () 
 });
 
 it('leaves the play button and its script out when the video autoplays', function () {
-    Functions\when('get_option')->justReturn('1');
     Functions\expect('wp_enqueue_script')->never();
 
-    expect((new VideoRenderer)->render('https://cdn.test/a.mp4', null))
+    expect(yourstoryzAutoplayPost(true, 12)->renderPost(12))
         ->toStartWith('<video ')
         ->not->toContain('data-ys-play');
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YourStoryz\Frontend;
 
+use YourStoryz\PostType;
 use YourStoryz\Settings;
 use YourStoryz\StoryMeta;
 
@@ -19,10 +20,11 @@ final class VideoRenderer
             (string) get_post_meta($postId, StoryMeta::VIDEO_URL, true),
             (string) get_post_meta($postId, StoryMeta::ORIENTATION, true),
             (string) get_the_post_thumbnail_url($postId, 'large'),
+            $this->autoplays($postId),
         );
     }
 
-    public function render(string $videoUrl, ?string $orientation, string $posterUrl = ''): string
+    public function render(string $videoUrl, ?string $orientation, string $posterUrl = '', bool $autoplay = false): string
     {
         $source = esc_url($videoUrl);
 
@@ -37,7 +39,6 @@ final class VideoRenderer
         $poster = esc_url($posterUrl);
         $posterAttribute = $poster === '' ? '' : ' poster="'.esc_attr($poster).'"';
 
-        $autoplay = $this->settings->autoplay();
         $video = '<video class="'.esc_attr($classes).'" controls preload="none" playsinline'.($autoplay ? ' autoplay muted' : '').$posterAttribute.' src="'.esc_attr($source).'"></video>';
 
         if ($autoplay) {
@@ -51,5 +52,13 @@ final class VideoRenderer
             .'<button type="button" class="ys-video__play" data-ys-play hidden aria-label="'.esc_attr__('Play video', 'yourstoryz').'">'
             .'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
             .'</button></div>';
+    }
+
+    /**
+     * Only the story the visitor opened autoplays; videos in cards, the stories block or other pages never do.
+     */
+    private function autoplays(int $postId): bool
+    {
+        return $this->settings->autoplay() && is_singular(PostType::NAME) && $postId === get_queried_object_id();
     }
 }
