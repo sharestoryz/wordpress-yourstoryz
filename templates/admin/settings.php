@@ -280,13 +280,15 @@ $steps = [
                     <div class="ys-field">
                         <label class="ys-field__label" for="yourstoryz_slug"><?php esc_html_e('URL slug', 'yourstoryz'); ?></label>
                         <div class="ys-affix">
-                            <span class="ys-affix__prefix"><?php echo esc_html(preg_replace('#^https?://#', '', $view['home_url'])); ?></span>
+                            <span class="ys-affix__prefix"><?php echo esc_html(preg_replace('#^https?://#', '', $view['archive_prefix'] ?? home_url('/'))); ?></span>
                             <input class="ys-affix__input" type="text" id="yourstoryz_slug" name="yourstoryz_slug" value="<?php echo esc_attr($view['slug']); ?>" placeholder="<?php echo esc_attr(Settings::DEFAULT_SLUG); ?>" spellcheck="false">
-                            <span class="ys-affix__suffix">/</span>
+                            <?php if ($view['archive_suffix'] !== '') { ?>
+                                <span class="ys-affix__suffix"><?php echo esc_html($view['archive_suffix']); ?></span>
+                            <?php } ?>
                         </div>
                         <p class="ys-field__hint">
                             <?php esc_html_e('Stories are at', 'yourstoryz'); ?>
-                            <a href="<?php echo esc_url($view['archive_url']); ?>" target="_blank" rel="noopener noreferrer" data-ys-slug-preview<?php echo $view['archive_prefix'] !== null ? ' data-ys-prefix="'.esc_attr($view['archive_prefix']).'"' : ''; ?>><?php echo esc_html($view['archive_url']); ?></a>.
+                            <a href="<?php echo esc_url($view['archive_url']); ?>" target="_blank" rel="noopener noreferrer" data-ys-slug-preview<?php echo $view['archive_prefix'] !== null ? ' data-ys-prefix="'.esc_attr($view['archive_prefix']).'" data-ys-suffix="'.esc_attr($view['archive_suffix']).'"' : ''; ?>><?php echo esc_html($view['archive_url']); ?></a>.
                             <?php esc_html_e('Links to the old slug stop working after a change.', 'yourstoryz'); ?>
                         </p>
                     </div>

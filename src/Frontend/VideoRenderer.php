@@ -14,9 +14,11 @@ final class VideoRenderer
         private readonly Settings $settings = new Settings,
     ) {}
 
+    /**
+     * Only the story the visitor opened autoplays; videos in cards, the stories block or other pages never do.
+     */
     public function renderPost(int $postId): string
     {
-        // Only the story the visitor opened autoplays; videos in cards, the stories block or other pages never do.
         $autoplay = $this->settings->autoplay() && is_singular(PostType::NAME) && $postId === get_queried_object_id();
 
         return $this->render(

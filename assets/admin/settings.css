@@ -72,8 +72,6 @@
     opacity: 0.55;
 }
 
-/* Header */
-
 .ys-header {
     display: flex;
     align-items: center;
@@ -112,8 +110,6 @@
     margin: 0 0 24px;
 }
 
-/* Badge */
-
 .ys-badge {
     display: inline-flex;
     align-items: center;
@@ -147,8 +143,6 @@
     background: var(--ys-ground);
     color: var(--ys-muted);
 }
-
-/* Layout and step navigation */
 
 .ys-layout {
     display: grid;
@@ -255,8 +249,6 @@
     overflow-wrap: anywhere;
 }
 
-/* Fields */
-
 .ys-field {
     display: flex;
     flex-direction: column;
@@ -343,8 +335,6 @@
     margin: 0 0 10px;
 }
 
-/* Buttons */
-
 .yourstoryz-settings .ys-button {
     min-height: 38px;
     padding: 0 16px;
@@ -403,8 +393,6 @@
     margin-left: auto;
 }
 
-/* Segmented control */
-
 .ys-segmented {
     display: inline-flex;
     align-self: flex-start;
@@ -443,8 +431,6 @@
 .ys-segmented input:focus-visible + span {
     box-shadow: 0 0 0 2px var(--ys-blue);
 }
-
-/* Toggle */
 
 .ys-toggle {
     display: flex;
@@ -512,8 +498,6 @@
     box-shadow: 0 0 0 2px var(--ys-surface), 0 0 0 4px var(--ys-blue);
 }
 
-/* Slug with site prefix */
-
 .ys-affix {
     display: flex;
     align-items: stretch;
@@ -551,8 +535,6 @@
     box-shadow: none;
     outline: none;
 }
-
-/* Onboarding */
 
 .ys-onboarding {
     padding: 0;
@@ -662,8 +644,6 @@
     color: var(--ys-muted);
     margin: 0;
 }
-
-/* Save bar */
 
 .ys-savebar {
     position: fixed;

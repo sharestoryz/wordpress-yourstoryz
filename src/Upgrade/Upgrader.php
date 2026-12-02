@@ -86,6 +86,10 @@ final class Upgrader
         add_action('admin_notices', [$this, 'renderNotice']);
     }
 
+    /**
+     * Slug and rewrite rules can differ between versions, so a rewrite flush is queued for PostType to run once on init.
+     * A transient API failure leaves the db version unwritten and backs off, so a timing-out API does not slow every admin page.
+     */
     public function maybeRun(): void
     {
         if (! $this->needsUpgrade() || get_transient(self::TRANSIENT_RETRY) !== false) {
@@ -105,7 +109,6 @@ final class Upgrader
         }
 
         try {
-            // Slug and rewrite rules can differ between versions; PostType flushes once on init.
             update_option(Settings::OPTION_FLUSH_REWRITE, '1', true);
 
             if (get_option(self::OPTION_DB_VERSION, false) === false) {
@@ -119,7 +122,6 @@ final class Upgrader
                             $step();
                         } catch (Throwable $exception) {
                             if ($exception instanceof ApiException && self::isTransient($exception)) {
-                                // Leave the db version unwritten and back off, so a timing-out API does not slow every admin page.
                                 set_transient(self::TRANSIENT_RETRY, time(), self::RETRY_DELAY);
                                 error_log('YourStoryz upgrade postponed, API unavailable: '.$exception->getMessage());
 
@@ -252,29 +254,18 @@ final class Upgrader
         ImportRunner::reschedule();
     }
 
+    /**
+     * Story ids come from 2.0.x posts of any status. 2.0.x inserts without a post type, so they are plain posts; other
+     * plugins also use the generic reference_id meta key on their own post types.
+     */
     private function migrateLegacyImports(): void
     {
         $processed = get_option(self::LEGACY_PROCESSED_132, []);
         $processed = is_array($processed) ? $processed : [];
 
-        $this->legacyImports->merge(
-            storyIds: $this->referenceIds200(),
-            videoIds: array_keys(is_array($processed['videos'] ?? null) ? $processed['videos'] : []),
-            contentIds: array_keys(is_array($processed['contents'] ?? null) ? $processed['contents'] : []),
-        );
-    }
-
-    /**
-     * Story ids on 2.0.x posts of any status. 2.0.x inserts without a post type, so they are plain posts; other
-     * plugins also use the generic reference_id meta key on their own post types.
-     *
-     * @return list<string>
-     */
-    private function referenceIds200(): array
-    {
         global $wpdb;
 
-        return array_map('strval', (array) $wpdb->get_col($wpdb->prepare(
+        $referenceIds = array_map('strval', (array) $wpdb->get_col($wpdb->prepare(
             "SELECT DISTINCT meta.meta_value
             FROM {$wpdb->postmeta} AS meta
             INNER JOIN {$wpdb->posts} AS posts ON posts.ID = meta.post_id
@@ -282,6 +273,12 @@ final class Upgrader
             self::LEGACY_REFERENCE_META_200,
             'post',
         )));
+
+        $this->legacyImports->merge(
+            storyIds: $referenceIds,
+            videoIds: array_keys(is_array($processed['videos'] ?? null) ? $processed['videos'] : []),
+            contentIds: array_keys(is_array($processed['contents'] ?? null) ? $processed['contents'] : []),
+        );
     }
 
     /**

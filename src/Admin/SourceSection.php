@@ -25,6 +25,8 @@ final class SourceSection
      *     notice: array{type: string, message: string}|null,
      *     departments_failed: bool,
      * }
+     *
+     * When the departments cannot be loaded the select would post "entire company" and widen the import, so the template leaves the fields out.
      */
     public function view(): array
     {
@@ -60,7 +62,6 @@ final class SourceSection
             try {
                 $view['departments'] = $this->source->departments($view['company']);
             } catch (ApiException) {
-                // Without the list the department select would post "entire company" and widen the import, so the template leaves the fields out.
                 $view['departments_failed'] = true;
                 $view['notice'] = ['type' => 'error', 'message' => __('Departments could not be loaded; the source was not changed.', 'yourstoryz')];
             }

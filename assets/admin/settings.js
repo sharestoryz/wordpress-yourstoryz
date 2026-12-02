@@ -28,13 +28,13 @@
     var slug = document.getElementById('yourstoryz_slug');
     var slugPreview = form.querySelector('[data-ys-slug-preview]');
 
-    // The prefix is the archive url up to the slug; plain permalinks have none, so the hint then stays as rendered.
     var slugPrefix = slugPreview ? slugPreview.getAttribute('data-ys-prefix') : null;
+    var slugSuffix = slugPreview ? slugPreview.getAttribute('data-ys-suffix') || '' : '';
 
     if (slug && slugPreview && slugPrefix !== null) {
         slug.addEventListener('input', function () {
             var value = slug.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
-            var url = slugPrefix + (value || slug.placeholder) + '/';
+            var url = slugPrefix + (value || slug.placeholder) + slugSuffix;
 
             slugPreview.textContent = url;
             slugPreview.href = url;
@@ -54,14 +54,27 @@
     };
 
     if (company && department && config.departmentsUrl) {
+        var loadedCompany = company.value;
+
         company.addEventListener('change', function () {
-            setDepartments([]);
+            var previousOptions = Array.from(department.options);
+            var previousDepartment = department.value;
 
             if (!company.value) {
+                loadedCompany = '';
+                setDepartments([]);
+
                 return;
             }
 
             department.disabled = true;
+
+            var restore = function (message) {
+                company.value = loadedCompany;
+                department.replaceChildren.apply(department, previousOptions);
+                department.value = previousDepartment;
+                departmentsHint.textContent = message;
+            };
 
             fetch(config.departmentsUrl + '&company=' + encodeURIComponent(company.value), { credentials: 'same-origin' })
                 .then(function (response) {
@@ -69,14 +82,15 @@
                 })
                 .then(function (body) {
                     if (body.success) {
+                        loadedCompany = company.value;
                         setDepartments(body.data);
                         departmentsHint.textContent = hintText;
                     } else {
-                        departmentsHint.textContent = (body.data && body.data.message) || hintText;
+                        restore((body.data && body.data.message) || config.departmentsFailed);
                     }
                 })
                 .catch(function () {
-                    departmentsHint.textContent = hintText;
+                    restore(config.departmentsFailed);
                 })
                 .finally(function () {
                     department.disabled = false;

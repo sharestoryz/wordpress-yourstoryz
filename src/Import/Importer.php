@@ -42,6 +42,10 @@ final class Importer
     ) {}
 
     /**
+     * Existing posts are read with one query over every story post of any status except auto-draft, trash included,
+     * so a trashed post is not recreated. A post kept by an earlier import may lack a featured image because its
+     * download failed then, so it gets another attempt.
+     *
      * @param  list<SourceStory>  $stories
      */
     public function import(array $stories): ImportResult
@@ -50,8 +54,42 @@ final class Importer
         $this->skipped = 0;
         $this->failed = 0;
         $this->messages = [];
-        $this->existing = $this->existingPosts() + array_fill_keys($this->deletedStories->keys(), 0);
-        $this->attachments = $this->existingAttachments();
+
+        global $wpdb;
+
+        $postRows = $wpdb->get_results($wpdb->prepare(
+            "SELECT posts.ID AS post_id, source.meta_value AS source_id, lang.meta_value AS lang
+            FROM {$wpdb->posts} AS posts
+            INNER JOIN {$wpdb->postmeta} AS source ON source.post_id = posts.ID AND source.meta_key = %s
+            INNER JOIN {$wpdb->postmeta} AS lang ON lang.post_id = posts.ID AND lang.meta_key = %s
+            WHERE posts.post_type = %s AND posts.post_status != 'auto-draft'",
+            StoryMeta::SOURCE_ID,
+            StoryMeta::LANG,
+            PostType::NAME,
+        ));
+
+        $existing = [];
+
+        foreach ((array) $postRows as $row) {
+            $existing[StoryMeta::identity((string) $row->source_id, (string) $row->lang)] = (int) $row->post_id;
+        }
+
+        $this->existing = $existing + array_fill_keys($this->deletedStories->keys(), 0);
+
+        $attachmentRows = $wpdb->get_results($wpdb->prepare(
+            "SELECT video.meta_value AS video_id, MIN(posts.ID) AS attachment_id
+            FROM {$wpdb->posts} AS posts
+            INNER JOIN {$wpdb->postmeta} AS video ON video.post_id = posts.ID AND video.meta_key = %s
+            WHERE posts.post_type = 'attachment'
+            GROUP BY video.meta_value",
+            StoryMeta::VIDEO_ID,
+        ));
+
+        $this->attachments = [];
+
+        foreach ((array) $attachmentRows as $row) {
+            $this->attachments[(int) $row->video_id] = (int) $row->attachment_id;
+        }
 
         foreach ($stories as $story) {
             try {
@@ -77,7 +115,6 @@ final class Importer
         if (isset($this->existing[$key]) || $this->legacyImports->contains($story->id, $story->video->id, $draft->contentId)) {
             $this->skipped++;
 
-            // A post kept by an earlier import may lack a featured image because its download failed then.
             $existingPostId = $this->existing[$key] ?? 0;
 
             if ($existingPostId !== 0 && ! has_post_thumbnail($existingPostId)) {
@@ -164,60 +201,5 @@ final class Importer
     {
         $this->failed++;
         $this->messages[] = $message;
-    }
-
-    /**
-     * One query for every story post of any status except auto-draft (trash included, so a
-     * trashed post is not recreated).
-     *
-     * @return array<string, int> key => post id
-     */
-    private function existingPosts(): array
-    {
-        global $wpdb;
-
-        $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT posts.ID AS post_id, source.meta_value AS source_id, lang.meta_value AS lang
-            FROM {$wpdb->posts} AS posts
-            INNER JOIN {$wpdb->postmeta} AS source ON source.post_id = posts.ID AND source.meta_key = %s
-            INNER JOIN {$wpdb->postmeta} AS lang ON lang.post_id = posts.ID AND lang.meta_key = %s
-            WHERE posts.post_type = %s AND posts.post_status != 'auto-draft'",
-            StoryMeta::SOURCE_ID,
-            StoryMeta::LANG,
-            PostType::NAME,
-        ));
-
-        $existing = [];
-
-        foreach ((array) $rows as $row) {
-            $existing[StoryMeta::identity((string) $row->source_id, (string) $row->lang)] = (int) $row->post_id;
-        }
-
-        return $existing;
-    }
-
-    /**
-     * @return array<int, int>
-     */
-    private function existingAttachments(): array
-    {
-        global $wpdb;
-
-        $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT video.meta_value AS video_id, MIN(posts.ID) AS attachment_id
-            FROM {$wpdb->posts} AS posts
-            INNER JOIN {$wpdb->postmeta} AS video ON video.post_id = posts.ID AND video.meta_key = %s
-            WHERE posts.post_type = 'attachment'
-            GROUP BY video.meta_value",
-            StoryMeta::VIDEO_ID,
-        ));
-
-        $attachments = [];
-
-        foreach ((array) $rows as $row) {
-            $attachments[(int) $row->video_id] = (int) $row->attachment_id;
-        }
-
-        return $attachments;
     }
 }

@@ -59,6 +59,10 @@ final class SettingsPage
         add_action('admin_enqueue_scripts', [$this, 'enqueue']);
     }
 
+    /**
+     * The onboarding form posts only the token; the other fields, the slug among them, appear once connected, so
+     * without the slug check the missing checkboxes would read as "off".
+     */
     public function handleSave(): void
     {
         $this->adminAction->authorize(self::ACTION_SAVE);
@@ -73,8 +77,6 @@ final class SettingsPage
         $slugResult = Settings::SLUG_UNCHANGED;
         $schedule = [$this->settings->autoImport(), $this->settings->importInterval()];
 
-        // The onboarding form posts only the token; the other fields, the slug among them, appear once connected.
-        // Without this check the missing checkboxes would read as "off".
         if (isset($_POST['yourstoryz_slug'])) {
             $this->settings->saveAutoImport(! empty($_POST['yourstoryz_auto_import']));
             $this->settings->saveAutoplay(! empty($_POST['yourstoryz_autoplay']));
@@ -91,9 +93,9 @@ final class SettingsPage
 
         $this->notices->flash('success', __('Settings saved.', 'yourstoryz'));
 
-        if (! $tokenChanged && isset($_POST['yourstoryz_company_id']) && $_POST['yourstoryz_company_id'] !== '') {
+        if (! $tokenChanged && isset($_POST['yourstoryz_company_id'], $_POST['yourstoryz_department_id']) && $_POST['yourstoryz_company_id'] !== '') {
             $companyId = absint(wp_unslash($_POST['yourstoryz_company_id']));
-            $departmentInput = sanitize_text_field(wp_unslash($_POST['yourstoryz_department_id'] ?? ''));
+            $departmentInput = sanitize_text_field(wp_unslash($_POST['yourstoryz_department_id']));
 
             try {
                 if (! $this->source->save($companyId, $departmentInput === '' ? null : absint($departmentInput))) {
@@ -181,6 +183,7 @@ final class SettingsPage
                 admin_url('admin-ajax.php'),
             ),
             'wholeCompany' => __('Entire company', 'yourstoryz'),
+            'departmentsFailed' => __('Departments could not be loaded; the source was not changed.', 'yourstoryz'),
             'confirmDisconnect' => __('Disconnect? The token will be removed and no new stories will be imported.', 'yourstoryz'),
         ]);
     }
@@ -198,7 +201,10 @@ final class SettingsPage
     }
 
     /**
-     * The data the settings template prints, resolved up front so the template makes no API calls.
+     * The data the settings template prints, resolved up front so the template makes no API calls. Sites that had a
+     * token before the account was stored get it looked up on the next visit, and a failed lookup is retried after an
+     * hour. Only a pretty archive link ends in the slug, with or without a trailing slash; with plain permalinks the
+     * slug is not in the url, so the prefix is null and the preview stays static.
      *
      * @return array{
      *     connected: bool,
@@ -220,9 +226,9 @@ final class SettingsPage
      *     last_import: array{date: string, created: int, total: int}|null,
      *     autoplay: bool,
      *     slug: string,
-     *     home_url: string,
      *     archive_url: string,
      *     archive_prefix: string|null,
+     *     archive_suffix: string,
      *     urls: array{site: string, contact: string, preview: string, app_store: string, play_store: string, logo: string, app_store_badge: string, play_store_badge: string},
      * }
      */
@@ -232,12 +238,41 @@ final class SettingsPage
         $slug = $this->settings->slug();
         $intervals = Settings::importIntervals();
         $archive = get_post_type_archive_link(PostType::NAME) ?: home_url('/').$slug.'/';
-        $slugSuffix = '/'.$slug.'/';
+        $account = '';
+        $lastImport = null;
+        $last = get_option(ImportRunner::OPTION_LAST_IMPORT);
+        $trimmedArchive = rtrim($archive, '/');
+        $slugSuffix = '/'.$slug;
+        $prettyArchive = str_ends_with($trimmedArchive, $slugSuffix);
         $nextImport = wp_next_scheduled(ImportRunner::HOOK);
+
+        if ($connected) {
+            $account = $this->settings->account();
+            $failedKey = self::ACCOUNT_FAILED_TRANSIENT.$this->gateways->tokenHash();
+
+            if ($account === '' && get_transient($failedKey) === false) {
+                try {
+                    $account = $this->accountName();
+                    $this->settings->saveAccount($account);
+                } catch (ApiException) {
+                    set_transient($failedKey, 1, self::ACCOUNT_RETRY_DELAY);
+                }
+            }
+        }
+
+        if (is_array($last) && isset($last['time'])) {
+            $counts = wp_count_posts(PostType::NAME);
+
+            $lastImport = [
+                'date' => wp_date('j F, H:i', (int) $last['time']),
+                'created' => (int) ($last['created'] ?? 0),
+                'total' => (int) ($counts->publish ?? 0) + (int) ($counts->draft ?? 0),
+            ];
+        }
 
         return [
             'connected' => $connected,
-            'account' => $connected ? $this->account() : '',
+            'account' => $account,
             'masked' => $this->settings->maskedToken(),
             'source' => $connected ? (new SourceSection($this->source))->view() : null,
             'import_status' => $this->settings->importStatus(),
@@ -245,13 +280,12 @@ final class SettingsPage
             'interval' => $this->settings->importInterval(),
             'intervals' => $intervals,
             'next_import' => $nextImport === false ? null : wp_date('j F, H:i', $nextImport),
-            'last_import' => $this->lastImport(),
+            'last_import' => $lastImport,
             'autoplay' => $this->settings->autoplay(),
             'slug' => $slug,
-            'home_url' => home_url('/'),
             'archive_url' => $archive,
-            // Only a pretty archive link ends in the slug; with plain permalinks (?post_type=...) the slug is not in the url.
-            'archive_prefix' => str_ends_with($archive, $slugSuffix) ? substr($archive, 0, -strlen($slugSuffix) + 1) : null,
+            'archive_prefix' => $prettyArchive ? substr($trimmedArchive, 0, -strlen($slug)) : null,
+            'archive_suffix' => $prettyArchive && ! str_ends_with($archive, '/') ? '' : '/',
             'urls' => [
                 'site' => self::SITE_URL,
                 'contact' => self::CONTACT_URL,
@@ -266,36 +300,6 @@ final class SettingsPage
     }
 
     /**
-     * Sites that had a token before the account was stored get it looked up on the next visit, instead of a warning until someone tests; a failed lookup is retried after an hour.
-     */
-    private function account(): string
-    {
-        $account = $this->settings->account();
-
-        if ($account !== '') {
-            return $account;
-        }
-
-        $failedKey = self::ACCOUNT_FAILED_TRANSIENT.$this->gateways->tokenHash();
-
-        if (get_transient($failedKey) !== false) {
-            return '';
-        }
-
-        try {
-            $account = $this->accountName();
-        } catch (ApiException) {
-            set_transient($failedKey, 1, self::ACCOUNT_RETRY_DELAY);
-
-            return '';
-        }
-
-        $this->settings->saveAccount($account);
-
-        return $account;
-    }
-
-    /**
      * @throws ApiException
      */
     private function accountName(): string
@@ -306,6 +310,9 @@ final class SettingsPage
         return (string) ($data['name'] ?? $data['email'] ?? '');
     }
 
+    /**
+     * A 401 means the token is wrong, so the account it was verified for no longer applies.
+     */
     private function verifyConnection(): void
     {
         try {
@@ -314,32 +321,11 @@ final class SettingsPage
             $this->settings->saveAccount($name);
             $this->notices->flash('success', $name !== '' ? sprintf(/* translators: %s: Name or email address of the connected YourStoryz account. */ __('Connected as %s', 'yourstoryz'), $name) : __('Connected.', 'yourstoryz'));
         } catch (ApiException $exception) {
-            // A 401 means the token is wrong, so the account it was verified for no longer applies.
             if ($exception->kind === ApiException::KIND_UNAUTHORIZED) {
                 $this->settings->forgetAccount();
             }
 
             $this->notices->flash('error', $exception->userMessage());
         }
-    }
-
-    /**
-     * @return array{date: string, created: int, total: int}|null
-     */
-    private function lastImport(): ?array
-    {
-        $last = get_option(ImportRunner::OPTION_LAST_IMPORT);
-
-        if (! is_array($last) || ! isset($last['time'])) {
-            return null;
-        }
-
-        $counts = wp_count_posts(PostType::NAME);
-
-        return [
-            'date' => wp_date('j F, H:i', (int) $last['time']),
-            'created' => (int) ($last['created'] ?? 0),
-            'total' => (int) ($counts->publish ?? 0) + (int) ($counts->draft ?? 0),
-        ];
     }
 }

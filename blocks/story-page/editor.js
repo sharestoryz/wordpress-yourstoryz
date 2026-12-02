@@ -8,6 +8,16 @@
 	var SelectControl = wp.components.SelectControl;
 	var ServerSideRender = wp.serverSideRender;
 
+	wp.hooks.addFilter( 'blocks.registerBlockType', 'yourstoryz/story-page-inserter', function ( settings, name ) {
+		if ( name !== 'yourstoryz/story-page' || window.pagenow === 'site-editor' ) {
+			return settings;
+		}
+
+		return Object.assign( {}, settings, {
+			supports: Object.assign( {}, settings.supports, { inserter: false } ),
+		} );
+	} );
+
 	wp.blocks.registerBlockType( 'yourstoryz/story-page', {
 		edit: function ( props ) {
 			var attributes = props.attributes;

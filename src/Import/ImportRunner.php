@@ -42,6 +42,9 @@ final class ImportRunner
         private readonly Importer $importer = new Importer,
     ) {}
 
+    /**
+     * The first run is one interval away, so saving settings or upgrading never starts an import right away.
+     */
     public static function schedule(): void
     {
         $settings = new Settings;
@@ -49,7 +52,6 @@ final class ImportRunner
         if ($settings->autoImport() && ! wp_next_scheduled(self::HOOK)) {
             $interval = $settings->importInterval();
 
-            // The first run is one interval away, so saving settings or upgrading never starts an import right away.
             wp_schedule_event(time() + (int) (wp_get_schedules()[$interval]['interval'] ?? 0), $interval, self::HOOK);
         }
     }
@@ -112,7 +114,8 @@ final class ImportRunner
     /**
      * Mirrors WP_Upgrader::create_lock(): INSERT IGNORE on the unique option_name is atomic, so only one request
      * inserts the row; it reports 0 affected rows when the lock exists. A lock older than LOCK_TTL belongs to a run
-     * that died without releasing it: it is deleted and acquired once more, which is again a single winner.
+     * that died without releasing it: it is deleted and acquired once more, which is again a single winner. The row is
+     * read directly because the INSERT bypasses the object cache, so get_option() may still serve a cached "missing".
      */
     private function acquireLock(bool $retry = true): bool
     {
@@ -128,7 +131,6 @@ final class ImportRunner
             return true;
         }
 
-        // Read the row itself: the INSERT bypasses the object cache, so get_option() may still serve a cached "missing".
         $lockedAt = (int) $wpdb->get_var($wpdb->prepare(
             "SELECT option_value FROM `{$wpdb->options}` WHERE option_name = %s",
             self::LOCK

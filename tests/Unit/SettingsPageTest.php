@@ -320,6 +320,30 @@ it('saves the chosen source together with the other settings', function () {
     expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 7]);
 });
 
+it('keeps the saved source when the form posts a company without a department', function () {
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_source' => ['company_id' => 116, 'department_id' => 7]];
+
+    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_company_id' => '200']);
+
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 7]);
+});
+
+it('derives the slug prefix and suffix from the archive link with and without a trailing slash', function (string $link, ?string $prefix, string $suffix) {
+    yourstoryzStubRender();
+    Functions\when('get_post_type_archive_link')->justReturn($link);
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7', 'yourstoryz_slug' => 'verhalen'];
+    Functions\when('get_transient')->alias(fn (string $key): array|false => str_starts_with($key, 'yourstoryz_companies_') ? [] : false);
+
+    $view = yourstoryzSettingsPage()->view();
+
+    expect($view['archive_prefix'])->toBe($prefix)->and($view['archive_suffix'])->toBe($suffix);
+})->with([
+    'trailing slash' => ['https://site.test/verhalen/', 'https://site.test/', '/'],
+    'no trailing slash' => ['https://site.test/verhalen', 'https://site.test/', ''],
+    'permalink front' => ['https://site.test/blog/verhalen/', 'https://site.test/blog/', '/'],
+    'plain permalinks' => ['https://site.test/?post_type=yourstoryz_story', null, '/'],
+]);
+
 it('removes the token and the verified account on disconnect', function () {
     $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7'];
 

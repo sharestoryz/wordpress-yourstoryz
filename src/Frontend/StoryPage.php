@@ -70,19 +70,36 @@ final class StoryPage
         }
 
         $archiveUrl = (string) get_post_type_archive_link(PostType::NAME);
+        $lang = (string) get_post_meta($story->ID, StoryMeta::LANG, true);
+
+        $related = (new WP_Query([
+            'post_type' => PostType::NAME,
+            'post_status' => 'publish',
+            'posts_per_page' => self::RELATED_COUNT,
+            'post__not_in' => [$story->ID],
+            'no_found_rows' => true,
+        ] + ($lang === '' ? [] : ['meta_query' => [['key' => StoryMeta::LANG, 'value' => $lang]]])))->posts;
 
         ob_start();
         echo $this->article($story, 1, $archiveUrl);
         $this->loader->part('story-related', [
-            'stories' => array_map(StoryCard::fromPost(...), $this->related($story->ID)),
+            'stories' => array_map(StoryCard::fromPost(...), array_values(array_filter($related, fn (mixed $post): bool => $post instanceof WP_Post))),
             'archive_url' => $archiveUrl,
         ]);
 
         return $this->wrap((string) ob_get_clean());
     }
 
+    /**
+     * Renders nothing outside the story archive. The featured excerpt skips the opening heading that repeats the title,
+     * which WordPress would otherwise start its auto-excerpt with.
+     */
     public function archive(): string
     {
+        if (! is_post_type_archive(PostType::NAME)) {
+            return '';
+        }
+
         $query = $GLOBALS['wp_query'];
 
         /** @var list<WP_Post> $posts */
@@ -91,12 +108,20 @@ final class StoryPage
         $featured = $firstPage && $posts !== [] ? array_shift($posts) : null;
         $total = (int) $query->found_posts;
 
+        $excerptSource = '';
+
+        if ($featured !== null) {
+            $excerptSource = has_excerpt($featured)
+                ? get_the_excerpt($featured)
+                : $this->withoutRepeatedTitle((string) preg_replace('#<!--.*?-->#s', '', $featured->post_content), get_the_title($featured));
+        }
+
         ob_start();
         $this->loader->part('story-archive', [
             'title' => post_type_archive_title('', false) ?: __('Stories', 'yourstoryz'),
             'count_label' => sprintf(/* translators: %d: Number of stories. */ _n('%d story', '%d stories', $total, 'yourstoryz'), $total),
             'feature' => $featured === null ? null : StoryCard::fromPost($featured) + [
-                'excerpt' => wp_trim_words(wp_strip_all_tags($this->excerptSource($featured)), self::EXCERPT_WORDS),
+                'excerpt' => wp_trim_words(wp_strip_all_tags($excerptSource), self::EXCERPT_WORDS),
                 'tags' => StoryCard::tags($featured->ID),
             ],
             'stories' => array_map(StoryCard::fromPost(...), $posts),
@@ -157,38 +182,6 @@ final class StoryPage
         return strcasecmp($heading, trim(html_entity_decode($title, ENT_QUOTES))) === 0
             ? substr($content, strlen($match[0]))
             : $content;
-    }
-
-    /**
-     * Without a hand-written excerpt WordPress would start the auto-excerpt with the repeated title.
-     */
-    private function excerptSource(WP_Post $story): string
-    {
-        if (has_excerpt($story)) {
-            return get_the_excerpt($story);
-        }
-
-        $content = (string) preg_replace('#<!--.*?-->#s', '', $story->post_content);
-
-        return $this->withoutRepeatedTitle($content, get_the_title($story));
-    }
-
-    /**
-     * @return list<WP_Post>
-     */
-    private function related(int $storyId): array
-    {
-        $lang = (string) get_post_meta($storyId, StoryMeta::LANG, true);
-
-        $posts = (new WP_Query([
-            'post_type' => PostType::NAME,
-            'post_status' => 'publish',
-            'posts_per_page' => self::RELATED_COUNT,
-            'post__not_in' => [$storyId],
-            'no_found_rows' => true,
-        ] + ($lang === '' ? [] : ['meta_query' => [['key' => StoryMeta::LANG, 'value' => $lang]]])))->posts;
-
-        return array_values(array_filter($posts, fn (mixed $post): bool => $post instanceof WP_Post));
     }
 
     private function wrap(string $html): string

@@ -54,7 +54,7 @@ The import only creates new story posts. It never edits your existing pages or p
 Yes. On the settings page, change the "URL slug" (default `stories`). The archive and the single stories then live at `/<slug>/` and `/<slug>/<story>/`. An empty slug, or a slug already used by a page, post, post type, taxonomy or WordPress itself, is refused and the previous slug is kept.
 
 = How do I change the look of a story? =
-Classic themes: copy `templates/single-story.php` or `templates/archive-story.php` from the plugin to `{theme}/yourstoryz/` in your theme. Block themes: edit the "Enkele story" and "Story-overzicht" templates in the site editor.
+Classic themes: copy `templates/single-story.php` or `templates/archive-story.php` from the plugin to `{theme}/yourstoryz/` in your theme. Block themes: edit the "Single story" and "Story overview" templates in the site editor.
 
 == Third party integrations ==
 This plugins relies on the Yourstoryz API to fetch your personal content. You need an API key to use this plugin.

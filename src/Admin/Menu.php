@@ -13,9 +13,11 @@ final class Menu
         private readonly PreviewPage $previewPage,
     ) {}
 
+    /**
+     * Priority 9 so the menu exists before WordPress adds the post type submenus at 10; the first submenu becomes the top-level link.
+     */
     public function register(): void
     {
-        // Priority 9: WordPress adds post type submenus at 10 and the first submenu becomes the top-level link.
         add_action('admin_menu', [$this, 'addMenu'], 9);
         add_action('admin_menu', [$this, 'hideEditorLanding'], 11);
     }

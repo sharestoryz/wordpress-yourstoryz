@@ -46,6 +46,7 @@ function yourstoryzTag(string $name): WP_Term
 
 beforeEach(function () {
     yourstoryzWpState([
+        'archive' => true,
         'thumbnail' => 'https://cdn.test/p.jpg',
         'meta' => [
             StoryMeta::VIDEO_URL => 'https://cdn.test/a.mp4',
@@ -98,6 +99,13 @@ it('registers the template block from its directory', function () {
 it('shows a placeholder in the editor instead of querying', function () {
     expect(yourstoryzStoryPage(true)->render(['view' => 'archive']))->toContain('Story overview')
         ->and(yourstoryzStoryPage(true)->render())->toContain('Story');
+});
+
+it('renders nothing for the archive view outside the story archive', function () {
+    yourstoryzWpState(['archive' => false]);
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([yourstoryzPagePost(1, 'Nieuwste')], 1);
+
+    expect(yourstoryzStoryPage()->render(['view' => 'archive']))->toBe('');
 });
 
 it('renders a story with a back link, its meta, the video and related stories', function () {

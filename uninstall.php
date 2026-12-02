@@ -21,10 +21,6 @@ delete_option('yourstoryz_db_version');
 delete_option('yourstoryz_upgrade_notice');
 delete_option('yourstoryz_upgrade_lock');
 
-// yourstoryz_deleted_stories and yourstoryz_legacy_imports are kept on purpose: without them a reinstall
-// re-imports stories the user deleted and duplicates what 1.x/2.0 already imported.
-
-// Options of 1.3.2 and 2.0.x.
 foreach ([
     'yourstoryz_plugin_change_token',
     'yourstoryz_api_token',

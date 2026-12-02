@@ -4,7 +4,7 @@ Connects a WordPress site to a YourStoryz account. Admin menu **YourStoryz**:
 
 - **Settings**: API token, connection test, source (company and optional department).
 - **Preview**: read-only list of the video stories of the selected source, plus the **Import now** button.
-- **Alle stories**: the imported stories (post type `yourstoryz_story`, public at `/stories/`).
+- **All stories**: the imported stories (post type `yourstoryz_story`, public at `/stories/`).
 
 The **Autoplay** setting (off by default) makes the story video start by itself, muted and inline, in the classic template and the `yourstoryz/video` block.
 
@@ -98,7 +98,7 @@ src/ReservedSlugs.php   Checks a story slug against WordPress, pages, post types
 src/Import/         Importer, runner (cron + lock), post planner, deleted-story registry
 src/Frontend/       Template loader, block templates, video/stories/story blocks, editor-request detection, shortcodes, assets
 templates/          Classic theme templates and parts (theme-overridable)
-blocks/             Block definitions (yourstoryz/video, stories, story)
+blocks/             Block definitions (yourstoryz/video, stories, story, story-page)
 src/Admin/          Menu, settings page, source section, preview page, notices
 src/Api/            Gateway around the SDK, story mapper, DTOs
 tests/Unit/         Pest + Brain Monkey tests
