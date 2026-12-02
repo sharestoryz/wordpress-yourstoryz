@@ -1,5 +1,5 @@
 === YourStoryz ===
-Contributors: yourstoryz, concept7
+Contributors: concept7
 Tags: api, freemium
 Requires at least: 6.4
 Requires PHP: 8.3
@@ -7,6 +7,8 @@ Tested up to: 7.1
 Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Imports the video stories from your YourStoryz account and shows them on your site.
 
 == Description ==
 The YourStoryz plugin connects your WordPress site to your YourStoryz account.
