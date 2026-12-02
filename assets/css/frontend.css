@@ -5,7 +5,7 @@
 @source "../../src/Frontend";
 @source "../../blocks";
 
-:where(.yourstoryz, .wp-block-yourstoryz-stories, .wp-block-yourstoryz-story, .wp-block-yourstoryz-video) {
+:where(.yourstoryz, .wp-block-yourstoryz-stories, .wp-block-yourstoryz-story, .wp-block-yourstoryz-video, .wp-block-yourstoryz-reels) {
     --ys-accent: #171e77;
     --ys-accent-2: #3e7eff;
     --ys-stage: #0e1233;
@@ -197,5 +197,599 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+    }
+}
+
+.wp-block-yourstoryz-reels.is-style-stage {
+    --ys-reels-pad: clamp(1.25rem, 4vw, 2.5rem);
+    padding: var(--ys-reels-pad);
+    border-radius: 1.25rem;
+    background:
+        radial-gradient(ellipse 70% 60% at 85% 0%, color-mix(in srgb, var(--ys-accent-2) 30%, transparent), transparent 70%),
+        var(--ys-stage);
+    color: #fff;
+}
+
+.wp-block-yourstoryz-reels .wp-block-yourstoryz-reels {
+    padding: 0;
+    background: none;
+}
+
+.ys-reels [hidden] {
+    display: none;
+}
+
+.ys-reels__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.ys-reels__bar:empty {
+    display: none;
+}
+
+.ys-reels__filter {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.ys-reels__filter::-webkit-scrollbar {
+    display: none;
+}
+
+.ys-reels__actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-left: auto;
+}
+
+.ys-reels__all {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.ys-reels__nav {
+    display: none;
+    gap: 0.5rem;
+}
+
+/* Theme button styles (Twenty Twenty-One, for one) bleed into <button>, so these selectors are specific on purpose. */
+.ys-reels button.ys-reels__chip[type="button"] {
+    flex: none;
+    min-height: 2.25rem;
+    margin: 0;
+    padding: 0 0.875rem;
+    border: 1px solid var(--ys-line);
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.ys-reels button.ys-reels__chip[type="button"]:is(:hover, :focus-visible) {
+    border-color: currentColor;
+    background: var(--ys-tint);
+    color: inherit;
+}
+
+.ys-reels button.ys-reels__chip[type="button"][aria-pressed="true"] {
+    border-color: var(--ys-stage);
+    background: var(--ys-stage);
+    color: #fff;
+}
+
+.wp-block-yourstoryz-reels.is-style-stage button.ys-reels__chip[type="button"][aria-pressed="true"] {
+    border-color: #fff;
+    background: #fff;
+    color: var(--ys-stage);
+}
+
+.ys-reels button.ys-reels__control[type="button"] {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    text-transform: none;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+}
+
+.ys-reels button.ys-reels__control[type="button"]:is(:hover, :focus-visible):not(:disabled) {
+    border-color: currentColor;
+    background: var(--ys-tint);
+    color: inherit;
+}
+
+.ys-reels button.ys-reels__control[type="button"]:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.ys-reels__control svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.ys-reels__track {
+    display: flex;
+    gap: 1rem;
+    margin: -5px;
+    padding: 5px;
+    scroll-padding-left: 5px;
+    scroll-snap-type: x mandatory;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    list-style: none;
+    scrollbar-width: none;
+}
+
+.ys-reels__track::-webkit-scrollbar {
+    display: none;
+}
+
+.wp-block-yourstoryz-reels.is-style-stage .ys-reels__track {
+    margin-right: calc(var(--ys-reels-pad) * -1);
+    padding-right: var(--ys-reels-pad);
+}
+
+.ys-reel {
+    position: relative;
+    flex: 0 0 72%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--ys-stage);
+    aspect-ratio: 9 / 16;
+    list-style: none;
+    scroll-snap-align: start;
+    transition: box-shadow 0.2s;
+}
+
+.ys-reel:is(.is-previewing, :focus-within) {
+    box-shadow: 0 0 0 3px var(--ys-accent-2);
+}
+
+.ys-reel a.ys-reel__link {
+    position: absolute;
+    inset: 0;
+    display: block;
+    color: #fff;
+    text-decoration: none;
+}
+
+.ys-reel a.ys-reel__link:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -6px;
+}
+
+.ys-reel__image {
+    transition: transform 0.4s ease;
+}
+
+.ys-reel__video {
+    opacity: 0;
+    transition: opacity 0.25s;
+}
+
+.ys-reel.is-playing .ys-reel__video {
+    opacity: 1;
+}
+
+.ys-reel__lang {
+    padding: 0.2em 0.55em;
+    border-radius: 6px;
+    background: rgb(14 18 51 / 0.55);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    backdrop-filter: blur(4px);
+}
+
+.ys-reel a.ys-reel__link:is(:hover, :focus-visible) .ys-play {
+    background: var(--ys-accent-2);
+    color: #fff;
+}
+
+.ys-reel__caption {
+    padding-bottom: 1.25rem;
+    background: linear-gradient(to top, rgb(14 18 51 / 0.88), transparent);
+    color: #fff;
+}
+
+.ys-reel__progress {
+    height: 3px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.3);
+    opacity: 0;
+}
+
+.ys-reel.is-playing .ys-reel__progress {
+    opacity: 1;
+}
+
+.ys-reel__progress-fill {
+    display: block;
+    height: 100%;
+    background: var(--ys-accent-2);
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+html.ys-reels-open {
+    overflow: hidden;
+}
+
+.ys-reels__dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: var(--ys-stage, #0e1233);
+    color: #fff;
+}
+
+.ys-reels__dialog:not([open]) {
+    display: none;
+}
+
+.ys-reels__dialog::backdrop {
+    background: rgb(7 9 28 / 0.85);
+}
+
+.ys-reels__backdrop {
+    position: absolute;
+    inset: -10%;
+    background-position: center;
+    background-size: cover;
+    filter: blur(48px) saturate(1.2);
+    opacity: 0.55;
+}
+
+.ys-reels__lightbox {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5rem;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 2rem 4.5rem;
+}
+
+.ys-reels__dialog button.ys-reels__control[type="button"] {
+    border-color: rgb(255 255 255 / 0.28);
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+    backdrop-filter: blur(8px);
+}
+
+.ys-reels__dialog button.ys-reels__control[type="button"]:is(:hover, :focus-visible):not(:disabled) {
+    border-color: #fff;
+    background: rgb(255 255 255 / 0.28);
+    color: #fff;
+}
+
+.ys-reels__control--close {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    z-index: 3;
+}
+
+.ys-reels__player {
+    position: relative;
+    flex: none;
+    height: min(44rem, calc(100dvh - 4rem));
+    overflow: hidden;
+    border-radius: 1rem;
+    background: #000;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+    aspect-ratio: 9 / 16;
+}
+
+.ys-reels__player::before {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 6rem;
+    background: linear-gradient(rgb(0 0 0 / 0.45), transparent);
+    content: "";
+    pointer-events: none;
+}
+
+.ys-reels__stage {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+}
+
+.ys-reels__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    object-fit: contain;
+}
+
+.ys-reels__segments {
+    position: absolute;
+    inset: 0.75rem 0.75rem auto;
+    z-index: 2;
+    display: flex;
+    gap: 0.25rem;
+}
+
+.ys-reels__segments span {
+    flex: 1;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.35);
+}
+
+.ys-reels__segments i {
+    display: block;
+    height: 100%;
+    background: #fff;
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+.ys-reels__segments .is-done i {
+    transform: scaleX(1);
+}
+
+.ys-reels button.ys-reels__control--sound[type="button"] {
+    position: absolute;
+    top: 2rem;
+    right: 0.75rem;
+    z-index: 2;
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.ys-reels__icon-sound,
+.ys-reels__control--sound[data-muted="true"] .ys-reels__icon-muted {
+    display: block;
+}
+
+.ys-reels__icon-muted,
+.ys-reels__control--sound[data-muted="true"] .ys-reels__icon-sound {
+    display: none;
+}
+
+.ys-reels__info {
+    display: flex;
+    flex: 0 1 22rem;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-width: 0;
+}
+
+.ys-reels__info :where(p, h2, ul) {
+    margin: 0;
+    color: #fff;
+}
+
+.ys-reels__count {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    opacity: 0.7;
+}
+
+.ys-reels__info h2.ys-reels__heading {
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    font-weight: 800;
+    line-height: 1.15;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.ys-reels__excerpt {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    opacity: 0.9;
+}
+
+.ys-reels__excerpt:empty,
+.ys-reels__tags:empty {
+    display: none;
+}
+
+.ys-reels__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.ys-reels__tags a {
+    display: inline-block;
+    padding: 0.3em 0.75em;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ys-reels__meta {
+    font-size: 0.875rem;
+    opacity: 0.75;
+}
+
+.ys-reels__info a.ys-reels__read {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ys-accent, #171e77);
+    font-weight: 700;
+    text-decoration: none;
+    pointer-events: auto;
+}
+
+.ys-reels__info a.ys-reels__read:is(:hover, :focus-visible) {
+    background: var(--ys-accent-2, #3e7eff);
+    color: #fff;
+}
+
+.ys-reels__read svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.ys-reels__hint {
+    margin-top: 1rem;
+    font-size: 0.8125rem;
+    opacity: 0.6;
+}
+
+.ys-reels__hint--touch {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .ys-reels__filter {
+        flex: 0 1 auto;
+    }
+
+    .ys-reels__nav:not([hidden]) {
+        display: flex;
+    }
+
+    .ys-reel {
+        flex-basis: 15rem;
+    }
+}
+
+@media (max-width: 767px) {
+    .ys-reels__lightbox {
+        display: block;
+        padding: 0;
+    }
+
+    .ys-reels__player {
+        position: absolute;
+        inset: 0;
+        width: auto;
+        height: auto;
+        border-radius: 0;
+        aspect-ratio: auto;
+    }
+
+    .ys-reels__player::after {
+        position: absolute;
+        inset: auto 0 0;
+        z-index: 1;
+        height: 60%;
+        background: linear-gradient(transparent, rgb(14 18 51 / 0.92));
+        content: "";
+        pointer-events: none;
+    }
+
+    .ys-reels__video {
+        object-fit: cover;
+    }
+
+    .ys-reels__info {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+        pointer-events: none;
+    }
+
+    .ys-reels__count {
+        position: absolute;
+        top: 2rem;
+        left: 1rem;
+    }
+
+    .ys-reels button.ys-reels__control--prev[type="button"],
+    .ys-reels button.ys-reels__control--next[type="button"],
+    .ys-reels__hint--keys {
+        display: none;
+    }
+
+    .ys-reels__hint--touch {
+        display: block;
+        text-align: center;
+    }
+
+    .ys-reels button.ys-reels__control--close[type="button"] {
+        top: 1.75rem;
+        right: 0.75rem;
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    .ys-reels button.ys-reels__control--sound[type="button"] {
+        top: 1.75rem;
+        right: 3.75rem;
+    }
+
+    .ys-reels__tags a {
+        pointer-events: auto;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ys-reel a.ys-reel__link:hover .ys-reel__image {
+        scale: 1.03;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ys-reel,
+    .ys-reel__image,
+    .ys-reel__video,
+    .ys-reels button.ys-reels__control[type="button"] {
+        transition: none;
     }
 }
