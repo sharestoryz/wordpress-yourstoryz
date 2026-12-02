@@ -108,22 +108,37 @@ final class ImportRunner
     }
 
     /**
-     * add_option() inserts atomically and fails when the row exists, so only one request wins the lock.
-     * A lock older than LOCK_TTL belongs to a run that died without releasing it and is taken over.
+     * Mirrors WP_Upgrader::create_lock(): INSERT IGNORE on the unique option_name is atomic, so only one request
+     * inserts the row; it reports 0 affected rows when the lock exists. A lock older than LOCK_TTL belongs to a run
+     * that died without releasing it: it is deleted and acquired once more, which is again a single winner.
      */
-    private function acquireLock(): bool
+    private function acquireLock(bool $retry = true): bool
     {
-        if (add_option(self::LOCK, time(), '', false)) {
+        global $wpdb;
+
+        $inserted = $wpdb->query($wpdb->prepare(
+            "INSERT IGNORE INTO `{$wpdb->options}` ( `option_name`, `option_value`, `autoload` ) VALUES (%s, %s, 'off') /* LOCK */",
+            self::LOCK,
+            time()
+        ));
+
+        if ($inserted) {
             return true;
         }
 
-        $lockedAt = (int) get_option(self::LOCK, 0);
+        // Read the row itself: the INSERT bypasses the object cache, so get_option() may still serve a cached "missing".
+        $lockedAt = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT option_value FROM `{$wpdb->options}` WHERE option_name = %s",
+            self::LOCK
+        ));
 
-        if (time() - $lockedAt < self::LOCK_TTL) {
+        if (! $retry || $lockedAt === 0 || time() - $lockedAt < self::LOCK_TTL) {
             return false;
         }
 
-        return update_option(self::LOCK, time(), false);
+        delete_option(self::LOCK);
+
+        return $this->acquireLock(false);
     }
 
     /**
