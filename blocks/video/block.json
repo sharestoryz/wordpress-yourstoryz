@@ -9,7 +9,7 @@
   "textdomain": "yourstoryz",
   "usesContext": ["postId"],
   "supports": {
-    "html": false,
-    "autoRegister": true
-  }
+    "html": false
+  },
+  "editorScript": "file:./editor.js"
 }

@@ -16,7 +16,7 @@ The YourStoryz plugin connects your WordPress site to your YourStoryz account.
 * Preview page that lists the video stories of the selected source (read-only).
 * Import: stories are imported as posts of the `yourstoryz_story` post type, on a schedule via WP-Cron (switch it on or off and pick hourly, twice daily, daily or weekly) or on demand with the "Import now" button. Choose whether imported stories become drafts or are published immediately.
 * Stories are shown at `/stories/` (archive) and `/stories/your-story/` (single), with tags and the video embedded.
-* Works with classic and block themes. Classic themes can override the templates by copying them to `{theme}/yourstoryz/single-story.php`, `{theme}/yourstoryz/archive-story.php` and `{theme}/yourstoryz/parts/<name>.php`. Block themes (WordPress 6.7+) can edit the story templates in the site editor and use the YourStoryz video block.
+* Works with classic and block themes. Classic themes can override the templates by copying them to `{theme}/yourstoryz/single-story.php`, `{theme}/yourstoryz/archive-story.php` and `{theme}/yourstoryz/parts/<name>.php`. Block themes (WordPress 6.7+) can edit the story templates in the site editor and use the YourStoryz video and story page blocks.
 
 = Blocks and shortcodes =
 * Block "Stories overview" (`yourstoryz/stories`): a grid of the newest stories. Settings: number of stories (1-24), columns (1-4), an optional tag and a link to all stories.

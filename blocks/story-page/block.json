@@ -15,8 +15,7 @@
     }
   },
   "supports": {
-    "html": false,
-    "inserter": false,
-    "autoRegister": true
-  }
+    "html": false
+  },
+  "editorScript": "file:./editor.js"
 }

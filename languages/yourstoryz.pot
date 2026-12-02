@@ -42,6 +42,7 @@ msgstr ""
 #: src/Admin/Menu.php:36
 #: templates/admin/settings.php:63
 #: blocks/stories/editor.js:51
+#: blocks/story-page/editor.js:23
 #: blocks/story/editor.js:103
 msgid "Settings"
 msgstr ""
@@ -221,8 +222,13 @@ msgstr ""
 msgid "Shows one story with its video, content and tags."
 msgstr ""
 
+#: blocks/story-page/editor.js:25
+msgid "View"
+msgstr ""
+
 #: src/Frontend/BlockTemplates.php:36
 #: src/Frontend/StoryPage.php:48
+#: blocks/story-page/editor.js:29
 msgid "Story overview"
 msgstr ""
 
@@ -248,6 +254,7 @@ msgstr ""
 
 #: src/Frontend/StoryPage.php:48
 #: src/PostType.php:49
+#: blocks/story-page/editor.js:28
 #: blocks/story/editor.js:77
 #: blocks/story/editor.js:119
 msgid "Story"
@@ -276,6 +283,7 @@ msgid "Next"
 msgstr ""
 
 #: src/Frontend/VideoBlock.php:43
+#: blocks/video/editor.js:9
 msgid "Story video"
 msgstr ""
 

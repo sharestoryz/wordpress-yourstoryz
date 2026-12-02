@@ -68,7 +68,7 @@ Copy a template to your theme and edit it:
 
 ### Block themes
 
-On WordPress 6.7+ the plugin registers the block templates `single-yourstoryz_story` and `archive-yourstoryz_story`, editable in the site editor, and the blocks `yourstoryz/video`, `yourstoryz/stories` and `yourstoryz/story`. The shortcodes `[yourstoryz_stories count columns tag archive_link]` and `[yourstoryz_story id]` render the same blocks through `render_block()`. On WordPress 6.4-6.6 block themes get the video prepended to the story content.
+On WordPress 6.7+ the plugin registers the block templates `single-yourstoryz_story` and `archive-yourstoryz_story`, editable in the site editor, and the blocks `yourstoryz/video`, `yourstoryz/stories`, `yourstoryz/story` and `yourstoryz/story-page` (the block the templates use for the story page and overview). Every block ships its own `editor.js` (no build step) and is registered with `register_block_type()` from its `block.json`, so the editor knows them on every supported WordPress version; none relies on `autoRegister` (WordPress 7.0+). The shortcodes `[yourstoryz_stories count columns tag archive_link]` and `[yourstoryz_story id]` render the same blocks through `render_block()`. On WordPress 6.4-6.6 block themes get the video prepended to the story content.
 
 `vendor-prefixed/` is generated and must exist for the plugin to load. The release zip contains `YourStoryz.php`, `uninstall.php`, `readme.txt`, `src/`, `templates/`, `blocks/`, `languages/`, `vendor-prefixed/` and `assets/` (`admin/`, `images/`, `js/` and the generated `build/`).
 
