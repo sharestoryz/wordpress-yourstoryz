@@ -50,6 +50,10 @@ final class StoryBlock
                 : '';
         }
 
+        if ($story->ID === get_the_ID()) {
+            return '';
+        }
+
         if (in_array($story->ID, self::$rendering, true)) {
             return '';
         }

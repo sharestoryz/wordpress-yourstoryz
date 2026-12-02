@@ -149,6 +149,12 @@ it('does not render a story inside its own content', function () {
     expect($block->render(['storyId' => 12]))->toContain('<article');
 });
 
+it('renders nothing for a story embedded on its own page', function () {
+    yourstoryzWpState(['post_id' => 12]);
+
+    expect(yourstoryzStoryBlock()->render(['storyId' => 12]))->toBe('');
+});
+
 it('sets up the story as the current post while filtering its content', function () {
     $GLOBALS['post'] = yourstoryzStoryPost(5);
 

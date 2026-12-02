@@ -75,7 +75,8 @@ beforeEach(function () {
     Functions\when('get_query_var')->alias(fn (): int => $GLOBALS['yourstoryz_paged']);
     Functions\when('post_type_archive_title')->justReturn('Stories');
     Functions\when('get_the_excerpt')->justReturn('Visitors experienced live demos.');
-    Functions\when('wp_strip_all_tags')->returnArg();
+    Functions\when('has_excerpt')->justReturn(true);
+    Functions\when('wp_strip_all_tags')->alias(fn (string $text): string => trim(strip_tags($text)));
     Functions\when('wp_trim_words')->returnArg();
     Functions\when('paginate_links')->justReturn(['<span class="page-numbers current">1</span>', '<a class="page-numbers" href="/stories/page/2/">2</a>']);
     Functions\when('wp_kses_post')->returnArg();
@@ -113,7 +114,16 @@ it('renders a story with a back link, its meta, the video and related stories', 
         ->toContain('<p>Inhoud 12</p>')
         ->toContain('More stories')
         ->toContain('>An Inside Look at SES</h3>')
-        ->and(WP_Query::$lastArgs)->toMatchArray(['post__not_in' => [12], 'posts_per_page' => 3, 'post_status' => 'publish']);
+        ->and(WP_Query::$lastArgs)->toMatchArray(['post__not_in' => [12], 'posts_per_page' => 3, 'post_status' => 'publish'])
+        ->and(WP_Query::$lastArgs['meta_query'])->toBe([['key' => StoryMeta::LANG, 'value' => 'en']]);
+});
+
+it('keeps the related stories unfiltered when the story has no language', function () {
+    yourstoryzWpState(['meta' => []]);
+
+    yourstoryzStoryPage()->single($GLOBALS['yourstoryz_page_posts'][12]);
+
+    expect(WP_Query::$lastArgs)->not->toHaveKey('meta_query');
 });
 
 it('shows the password form instead of the content for a password protected story', function () {
@@ -156,6 +166,16 @@ it('features the newest story on the first page of the overview', function () {
         ->toContain('Visitors experienced live demos.')
         ->toContain('>Tweede</h2>')
         ->toContain('<span class="page-numbers current">1</span>');
+});
+
+it('builds the featured excerpt without the repeated title when there is no hand-written excerpt', function () {
+    Functions\when('has_excerpt')->justReturn(false);
+    $story = yourstoryzPagePost(1, 'Nieuwste');
+    $story->post_content = "<!-- wp:heading -->\n<h1>Nieuwste</h1>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>Eerste zin.</p>\n<!-- /wp:paragraph -->";
+
+    $html = yourstoryzStoryPage()->archive(yourstoryzArchiveQuery([$story], 1));
+
+    expect($html)->toContain('Eerste zin.')->not->toContain('Visitors experienced live demos.')->not->toContain('>Nieuwste</h1>');
 });
 
 it('shows every story as a card after the first page', function () {

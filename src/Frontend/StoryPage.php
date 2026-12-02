@@ -7,6 +7,7 @@ namespace YourStoryz\Frontend;
 use WP_Post;
 use WP_Query;
 use YourStoryz\PostType;
+use YourStoryz\StoryMeta;
 
 /**
  * Renders the single story page and the story overview. Classic themes call it from the PHP templates,
@@ -93,7 +94,7 @@ final class StoryPage
             'title' => post_type_archive_title('', false) ?: __('Stories', 'yourstoryz'),
             'count_label' => sprintf(/* translators: %d: Number of stories. */ _n('%d story', '%d stories', $total, 'yourstoryz'), $total),
             'feature' => $featured === null ? null : StoryCard::fromPost($featured) + [
-                'excerpt' => wp_trim_words(wp_strip_all_tags(get_the_excerpt($featured)), self::EXCERPT_WORDS),
+                'excerpt' => wp_trim_words(wp_strip_all_tags($this->excerptSource($featured)), self::EXCERPT_WORDS),
                 'tags' => StoryCard::tags($featured->ID),
             ],
             'stories' => array_map(StoryCard::fromPost(...), $posts),
@@ -157,17 +158,33 @@ final class StoryPage
     }
 
     /**
+     * Without a hand-written excerpt WordPress would start the auto-excerpt with the repeated title.
+     */
+    private function excerptSource(WP_Post $story): string
+    {
+        if (has_excerpt($story)) {
+            return get_the_excerpt($story);
+        }
+
+        $content = (string) preg_replace('#<!--.*?-->#s', '', $story->post_content);
+
+        return $this->withoutRepeatedTitle($content, get_the_title($story));
+    }
+
+    /**
      * @return list<WP_Post>
      */
     private function related(int $storyId): array
     {
+        $lang = (string) get_post_meta($storyId, StoryMeta::LANG, true);
+
         $posts = (new WP_Query([
             'post_type' => PostType::NAME,
             'post_status' => 'publish',
             'posts_per_page' => self::RELATED_COUNT,
             'post__not_in' => [$storyId],
             'no_found_rows' => true,
-        ]))->posts;
+        ] + ($lang === '' ? [] : ['meta_query' => [['key' => StoryMeta::LANG, 'value' => $lang]]])))->posts;
 
         return array_values(array_filter($posts, fn (mixed $post): bool => $post instanceof WP_Post));
     }
