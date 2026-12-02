@@ -49,15 +49,23 @@ final class StoryPage
                 .'</div>';
         }
 
-        return $archive ? $this->archive($GLOBALS['wp_query']) : $this->single((int) get_queried_object_id());
+        if ($archive) {
+            return $this->archive($GLOBALS['wp_query']);
+        }
+
+        $story = get_queried_object();
+
+        return $story instanceof WP_Post ? $this->single($story) : '';
     }
 
-    public function single(int $postId): string
+    public function single(WP_Post $story): string
     {
-        $story = get_post($postId);
-
-        if (! $story instanceof WP_Post || $story->post_type !== PostType::NAME) {
+        if ($story->post_type !== PostType::NAME) {
             return '';
+        }
+
+        if (post_password_required($story)) {
+            return $this->wrap(get_the_password_form($story));
         }
 
         $archiveUrl = (string) get_post_type_archive_link(PostType::NAME);

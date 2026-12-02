@@ -11,7 +11,12 @@ defined('ABSPATH') || exit;
 get_header();
 ?>
 <main>
-    <?php echo (new StoryPage)->single((int) get_queried_object_id()); ?>
+    <?php
+    while (have_posts()) {
+        the_post();
+        echo (new StoryPage)->single(get_post());
+    }
+?>
 </main>
 <?php
 get_footer();
