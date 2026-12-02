@@ -11,12 +11,10 @@ defined('ABSPATH') || exit;
 get_header();
 ?>
 <main>
-    <?php
-    while (have_posts()) {
-        the_post();
-        echo (new StoryPage)->single(get_post());
-    }
-?>
+    <?php while (have_posts()) { ?>
+        <?php the_post(); ?>
+        <?php echo (new StoryPage)->single(get_post()); ?>
+    <?php } ?>
 </main>
 <?php
 get_footer();

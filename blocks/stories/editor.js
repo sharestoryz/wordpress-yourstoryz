@@ -91,6 +91,7 @@
 		edit: function ( props ) {
 			var attributes = props.attributes;
 			var setAttributes = props.setAttributes;
+
 			return el(
 				Fragment,
 				null,

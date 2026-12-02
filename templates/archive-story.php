@@ -11,7 +11,7 @@ defined('ABSPATH') || exit;
 get_header();
 ?>
 <main>
-    <?php echo (new StoryPage)->archive($GLOBALS['wp_query']); ?>
+    <?php echo (new StoryPage)->archive(); ?>
 </main>
 <?php
 get_footer();

@@ -16,11 +16,14 @@ final class VideoRenderer
 
     public function renderPost(int $postId): string
     {
+        // Only the story the visitor opened autoplays; videos in cards, the stories block or other pages never do.
+        $autoplay = $this->settings->autoplay() && is_singular(PostType::NAME) && $postId === get_queried_object_id();
+
         return $this->render(
             (string) get_post_meta($postId, StoryMeta::VIDEO_URL, true),
             (string) get_post_meta($postId, StoryMeta::ORIENTATION, true),
             (string) get_the_post_thumbnail_url($postId, 'large'),
-            $this->autoplays($postId),
+            $autoplay,
         );
     }
 
@@ -52,13 +55,5 @@ final class VideoRenderer
             .'<button type="button" class="ys-video__play" data-ys-play hidden aria-label="'.esc_attr__('Play video', 'yourstoryz').'">'
             .'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
             .'</button></div>';
-    }
-
-    /**
-     * Only the story the visitor opened autoplays; videos in cards, the stories block or other pages never do.
-     */
-    private function autoplays(int $postId): bool
-    {
-        return $this->settings->autoplay() && is_singular(PostType::NAME) && $postId === get_queried_object_id();
     }
 }

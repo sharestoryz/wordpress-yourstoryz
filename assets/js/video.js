@@ -18,7 +18,7 @@
             video.controls = true;
             video.focus();
             button.hidden = true;
-            video.play();
+            Promise.resolve(video.play()).catch(function () {});
         });
 
         video.addEventListener('play', function () {

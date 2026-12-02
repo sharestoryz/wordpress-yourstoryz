@@ -266,7 +266,7 @@ final class SettingsPage
     }
 
     /**
-     * Sites that had a token before the account was stored get it looked up once, instead of a warning until someone tests.
+     * Sites that had a token before the account was stored get it looked up on the next visit, instead of a warning until someone tests; a failed lookup is retried after an hour.
      */
     private function account(): string
     {

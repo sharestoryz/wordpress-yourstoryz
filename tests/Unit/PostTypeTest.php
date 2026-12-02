@@ -148,6 +148,16 @@ it('adds stories next to posts on the main tag archive query', function (mixed $
     'already there' => [['post', 'yourstoryz_story'], ['post', 'yourstoryz_story']],
 ]);
 
+it('leaves a tag archive that already queries any post type alone', function () {
+    Functions\when('is_admin')->justReturn(false);
+    $query = yourstoryzQuery(true, true, 'any');
+    $query->shouldNotReceive('set');
+
+    (new PostType)->includeStoriesInTagArchive($query);
+
+    $this->addToAssertionCount(1);
+});
+
 it('leaves admin, secondary and non-tag queries untouched', function (bool $admin, bool $main, bool $tag) {
     Functions\when('is_admin')->justReturn($admin);
     $query = yourstoryzQuery($main, $tag);
