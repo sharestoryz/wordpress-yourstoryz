@@ -142,6 +142,10 @@ msgstr ""
 msgid "no texts"
 msgstr ""
 
+#: src/Admin/SourceSection.php:65
+msgid "Departments could not be loaded; the source was not changed."
+msgstr ""
+
 #: src/Admin/SettingsPage.php:85
 msgid "Settings saved."
 msgstr ""

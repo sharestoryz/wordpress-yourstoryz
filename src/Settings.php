@@ -214,6 +214,11 @@ final class Settings
         update_option(self::OPTION_ACCOUNT, $name, false);
     }
 
+    public function forgetAccount(): void
+    {
+        delete_option(self::OPTION_ACCOUNT);
+    }
+
     private function flag(string $option, bool $default): bool
     {
         return (string) get_option($option, $default ? '1' : '0') === '1';

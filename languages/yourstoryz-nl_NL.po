@@ -145,6 +145,10 @@ msgstr "onbekend"
 msgid "no texts"
 msgstr "geen teksten"
 
+#: src/Admin/SourceSection.php:65
+msgid "Departments could not be loaded; the source was not changed."
+msgstr "Afdelingen konden niet worden geladen; de bron is niet gewijzigd."
+
 #: src/Admin/SettingsPage.php:85
 msgid "Settings saved."
 msgstr "Instellingen opgeslagen."

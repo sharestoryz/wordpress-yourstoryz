@@ -145,6 +145,10 @@ msgstr "inconnue"
 msgid "no texts"
 msgstr "aucun texte"
 
+#: src/Admin/SourceSection.php:65
+msgid "Departments could not be loaded; the source was not changed."
+msgstr "Les départements n'ont pas pu être chargés ; la source n'a pas été modifiée."
+
 #: src/Admin/SettingsPage.php:85
 msgid "Settings saved."
 msgstr "Réglages enregistrés."

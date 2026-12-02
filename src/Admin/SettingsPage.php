@@ -25,6 +25,10 @@ final class SettingsPage
 
     public const HOOK_SUFFIX = 'toplevel_page_'.Menu::SLUG;
 
+    private const ACCOUNT_FAILED_TRANSIENT = 'yourstoryz_account_failed_';
+
+    private const ACCOUNT_RETRY_DELAY = 60 * 60;
+
     private const ASSET_HANDLE = 'yourstoryz-settings';
 
     private const SITE_URL = 'https://yourstoryz.com';
@@ -194,6 +198,8 @@ final class SettingsPage
         $connected = $this->settings->hasToken();
         $slug = $this->settings->slug();
         $intervals = Settings::importIntervals();
+        $archive = get_post_type_archive_link(PostType::NAME) ?: home_url('/').$slug.'/';
+        $slugSuffix = '/'.$slug.'/';
 
         return [
             'connected' => $connected,
@@ -209,6 +215,9 @@ final class SettingsPage
             'autoplay' => $this->settings->autoplay(),
             'slug' => $slug,
             'home_url' => home_url('/'),
+            'archive_url' => $archive,
+            // Only a pretty archive link ends in the slug; with plain permalinks (?post_type=...) the slug is not in the url.
+            'archive_prefix' => str_ends_with($archive, $slugSuffix) ? substr($archive, 0, -strlen($slugSuffix) + 1) : null,
             'urls' => [
                 'site' => self::SITE_URL,
                 'contact' => self::CONTACT_URL,
@@ -248,9 +257,17 @@ final class SettingsPage
             return $account;
         }
 
+        $failedKey = self::ACCOUNT_FAILED_TRANSIENT.$this->gateways->tokenHash();
+
+        if (get_transient($failedKey) !== false) {
+            return '';
+        }
+
         try {
             $account = $this->accountName();
         } catch (ApiException) {
+            set_transient($failedKey, 1, self::ACCOUNT_RETRY_DELAY);
+
             return '';
         }
 
@@ -278,6 +295,11 @@ final class SettingsPage
             $this->settings->saveAccount($name);
             $this->notices->flash('success', $name !== '' ? sprintf(/* translators: %s: Name or email address of the connected YourStoryz account. */ __('Connected as %s', 'yourstoryz'), $name) : __('Connected.', 'yourstoryz'));
         } catch (ApiException $exception) {
+            // A 401 means the token is wrong, so the account it was verified for no longer applies.
+            if ($exception->kind === ApiException::KIND_UNAUTHORIZED) {
+                $this->settings->forgetAccount();
+            }
+
             $this->notices->flash('error', $exception->userMessage());
         }
     }

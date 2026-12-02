@@ -28,10 +28,13 @@
     var slug = document.getElementById('yourstoryz_slug');
     var slugPreview = form.querySelector('[data-ys-slug-preview]');
 
-    if (slug && slugPreview) {
+    // The prefix is the archive url up to the slug; plain permalinks have none, so the hint then stays as rendered.
+    var slugPrefix = slugPreview ? slugPreview.getAttribute('data-ys-prefix') : null;
+
+    if (slug && slugPreview && slugPrefix !== null) {
         slug.addEventListener('input', function () {
             var value = slug.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
-            var url = slugPreview.getAttribute('data-ys-home') + (value || slug.placeholder) + '/';
+            var url = slugPrefix + (value || slug.placeholder) + '/';
 
             slugPreview.textContent = url;
             slugPreview.href = url;

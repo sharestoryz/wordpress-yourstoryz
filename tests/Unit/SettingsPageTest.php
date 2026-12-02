@@ -6,8 +6,11 @@ use YourStoryz\Api\Gateway;
 use YourStoryz\Api\GatewayProvider;
 use YourStoryz\Settings;
 use YourStoryz\SourceSettings;
+use YourStoryz\Vendor\Saloon\Exceptions\Request\FatalRequestException;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockClient;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockResponse;
+use YourStoryz\Vendor\Saloon\Http\PendingRequest;
+use YourStoryz\Vendor\YourStoryz\PhpSdk\Requests\Companies\GetDepartments;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\Requests\Users\Me;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\YourStoryz;
 
@@ -136,6 +139,8 @@ it('shows the four steps with the source, the slug preview and the account once 
         ->toContain('<option value="7" selected=\'selected\'>Marketing</option>')
         ->toContain('id="yourstoryz_slug" name="yourstoryz_slug" value="verhalen"')
         ->toContain('>https://site.test/verhalen/</a>')
+        ->toContain('data-ys-prefix="https://site.test/"')
+        ->toContain('autocomplete="new-password" data-1p-ignore data-lpignore="true"')
         ->toContain('form="ys-disconnect-form"')
         ->toContain('<input type="hidden" name="action" value="yourstoryz_disconnect">')
         ->not->toContain('Connect your YourStoryz account');
@@ -184,16 +189,106 @@ it('looks up the account once for a site that has a token but no verified accoun
         ->and($this->store['yourstoryz_account'])->toBe('Concept7');
 });
 
-it('keeps the warning when the account lookup fails', function () {
+it('keeps the warning when the account lookup fails and remembers the failure for an hour', function () {
     yourstoryzStubRender();
     $this->store += ['yourstoryz_token' => 'secret-token'];
-    Functions\when('get_transient')->alias(fn (string $key): array|false => str_starts_with($key, 'yourstoryz_companies_') ? [] : false);
+    $this->transients = [];
+    Functions\when('get_transient')->alias(fn (string $key): mixed => $this->transients[$key] ?? (str_starts_with($key, 'yourstoryz_companies_') ? [] : false));
+    Functions\when('set_transient')->alias(function (string $key, mixed $value, int $ttl): bool {
+        $this->transients[$key] = [$value, $ttl];
+
+        return true;
+    });
+    $calls = 0;
+    $gateways = new GatewayProvider(new Settings, function (string $token) use (&$calls) {
+        $calls++;
+
+        return yourstoryzGatewayReturning(['message' => 'Unauthenticated.'], 401);
+    });
+    $failedKey = 'yourstoryz_account_failed_'.$gateways->tokenHash();
+
+    $html = yourstoryzRenderSettings($gateways);
+    yourstoryzRenderSettings($gateways);
+
+    expect($html)->toContain('Connection not confirmed')
+        ->and($this->store)->not->toHaveKey('yourstoryz_account')
+        ->and($this->transients[$failedKey][1])->toBe(3600)
+        ->and($calls)->toBe(1);
+
+    $this->store['yourstoryz_token'] = 'another-token';
+    $other = new GatewayProvider(new Settings, function (string $token) use (&$calls) {
+        $calls++;
+
+        return yourstoryzGatewayReturning(['data' => ['name' => 'Concept7']]);
+    });
+
+    yourstoryzRenderSettings($other);
+
+    expect($calls)->toBe(2)
+        ->and($this->store['yourstoryz_account'])->toBe('Concept7');
+});
+
+it('clears the verified account when the connection test gets a 401', function () {
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7'];
     $gateways = new GatewayProvider(new Settings, fn (string $token) => yourstoryzGatewayReturning(['message' => 'Unauthenticated.'], 401));
+    $_POST = [];
+
+    try {
+        yourstoryzSettingsPage($gateways)->handleTest();
+    } catch (RuntimeException) {
+    }
+
+    expect($this->store)->not->toHaveKey('yourstoryz_account')
+        ->and($this->flashed)->toBe([['type' => 'error', 'message' => 'Invalid token']]);
+});
+
+it('keeps the verified account when the connection test cannot reach YourStoryz', function (int|string $failure) {
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7'];
+    $gateways = new GatewayProvider(new Settings, fn (string $token) => $failure === 'unreachable'
+        ? new Gateway('token', fn (string $token) => (new YourStoryz($token))->withMockClient(new MockClient([
+            Me::class => MockResponse::make()->throw(fn (PendingRequest $pendingRequest) => new FatalRequestException(new RuntimeException('timed out'), $pendingRequest)),
+        ])))
+        : yourstoryzGatewayReturning([], $failure));
+
+    try {
+        yourstoryzSettingsPage($gateways)->handleTest();
+    } catch (RuntimeException) {
+    }
+
+    expect($this->store['yourstoryz_account'])->toBe('Concept7')
+        ->and($this->flashed)->toHaveCount(1);
+})->with([500, 503, 'unreachable']);
+
+it('leaves out the source fields when the departments cannot be loaded and keeps the saved source on a save without them', function () {
+    yourstoryzStubRender();
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7', 'yourstoryz_source' => ['company_id' => 116, 'department_id' => 7]];
+    Functions\when('get_transient')->alias(fn (string $key): array|false => str_starts_with($key, 'yourstoryz_companies_') ? [['id' => 116, 'name' => 'Concept7']] : false);
+    $gateways = new GatewayProvider(new Settings, fn (string $token) => new Gateway('token', fn (string $token) => (new YourStoryz($token))->withMockClient(new MockClient([
+        GetDepartments::class => MockResponse::make([], 500),
+    ]))));
 
     $html = yourstoryzRenderSettings($gateways);
 
-    expect($html)->toContain('Connection not confirmed')
-        ->and($this->store)->not->toHaveKey('yourstoryz_account');
+    expect($html)->toContain('Departments could not be loaded; the source was not changed.')
+        ->not->toContain('name="yourstoryz_company_id"')
+        ->not->toContain('name="yourstoryz_department_id"');
+
+    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_autoplay' => '1'], $gateways);
+
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 7])
+        ->and($this->store['yourstoryz_autoplay'])->toBe('1');
+});
+
+it('shows the plain archive link without a live preview prefix when permalinks are plain', function () {
+    yourstoryzStubRender();
+    Functions\when('get_post_type_archive_link')->justReturn('https://site.test/?post_type=yourstoryz_story');
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_account' => 'Concept7'];
+    Functions\when('get_transient')->alias(fn (string $key): array|false => str_starts_with($key, 'yourstoryz_companies_') ? [] : false);
+
+    $html = yourstoryzRenderSettings();
+
+    expect($html)->toContain('>https://site.test/?post_type=yourstoryz_story</a>')
+        ->not->toContain('data-ys-prefix');
 });
 
 it('leaves the import and display settings alone when the onboarding posts only a token', function () {
@@ -251,6 +346,7 @@ function yourstoryzStubRender(): void
     // An expectation, not a stub: AssetsTest expects plugins_url and Brain Monkey refuses a stub next to one.
     // Brain Monkey keeps the first closure for the whole run, so AssetsTest uses this same closure.
     Functions\expect('plugins_url')->zeroOrMoreTimes()->andReturnUsing(fn (string $path): string => 'https://site.test/plugin/'.$path);
+    Functions\when('get_post_type_archive_link')->alias(fn (): string => 'https://site.test/verhalen/');
     Functions\when('home_url')->alias(fn (string $path): string => 'https://site.test'.$path);
     Functions\when('wp_nonce_field')->justReturn('');
     Functions\when('selected')->alias(function (mixed $a, mixed $b): void {
