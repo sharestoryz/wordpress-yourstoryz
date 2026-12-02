@@ -795,3 +795,111 @@ msgstr "Story-Video"
 msgctxt "block description"
 msgid "Shows the video of the current story."
 msgstr "Zeigt das Video der aktuellen Story."
+
+#: templates/parts/reels.php
+msgid "All"
+msgstr "Alle"
+
+#: templates/parts/reels.php
+msgid "Filter by tag"
+msgstr "Nach Tag filtern"
+
+#: templates/parts/reels.php
+msgid "Previous reels"
+msgstr "Vorherige Reels"
+
+#: templates/parts/reels.php
+msgid "Next reels"
+msgstr "Nächste Reels"
+
+#: templates/parts/reels.php
+msgid "Close"
+msgstr "Schließen"
+
+#: templates/parts/reels.php
+msgid "Previous reel"
+msgstr "Vorheriges Reel"
+
+#: templates/parts/reels.php
+msgid "Next reel"
+msgstr "Nächstes Reel"
+
+#: templates/parts/reels.php
+msgid "Turn sound on"
+msgstr "Ton einschalten"
+
+#: templates/parts/reels.php
+msgid "Turn sound off"
+msgstr "Ton ausschalten"
+
+#: templates/parts/reels.php
+msgid "Read the story"
+msgstr "Geschichte lesen"
+
+#: templates/parts/reels.php
+msgid "Swipe for the next reel"
+msgstr "Wischen für das nächste Reel"
+
+#: templates/parts/reels.php
+msgid "Use the arrow keys to browse and Escape to close"
+msgstr "Mit den Pfeiltasten blättern, mit Esc schließen"
+
+#: blocks/reels/editor.js
+msgid "Content"
+msgstr "Inhalt"
+
+#: blocks/reels/editor.js
+msgid "Number of reels"
+msgstr "Anzahl der Reels"
+
+#: blocks/reels/editor.js
+msgid "Show tag filter"
+msgstr "Tag-Filter anzeigen"
+
+#: blocks/reels/editor.js
+msgid "Buttons above the row to filter by topic."
+msgstr "Schaltflächen über der Reihe, um nach Thema zu filtern."
+
+#: blocks/reels/editor.js
+msgid "Playback"
+msgstr "Wiedergabe"
+
+#: blocks/reels/editor.js
+msgid "Silent preview"
+msgstr "Stille Vorschau"
+
+#: blocks/reels/editor.js
+msgid "Plays on hover, or on mobile when the reel is in view. Off with reduced motion."
+msgstr "Spielt beim Darüberfahren, auf Mobilgeräten wenn das Reel im Bild ist. Aus bei reduzierter Bewegung."
+
+#: blocks/reels/editor.js
+msgid "Open in player"
+msgstr "Im Player öffnen"
+
+#: blocks/reels/editor.js
+msgid "Off: a click goes straight to the story page."
+msgstr "Aus: Ein Klick führt direkt zur Story-Seite."
+
+#: blocks/reels/editor.js
+msgid "Server-side render in the editor; the player opens only on the frontend."
+msgstr "Serverseitiges Rendering im Editor; der Player öffnet nur im Frontend."
+
+#: blocks/reels/block.json
+msgctxt "block title"
+msgid "Reels"
+msgstr "Reels"
+
+#: blocks/reels/block.json
+msgctxt "block description"
+msgid "Shows portrait stories as a swipeable row with a player."
+msgstr "Zeigt Hochformat-Stories als wischbare Reihe mit Player."
+
+#: blocks/reels/block.json
+msgctxt "block style label"
+msgid "Standard"
+msgstr "Standard"
+
+#: blocks/reels/block.json
+msgctxt "block style label"
+msgid "Stage"
+msgstr "Bühne"

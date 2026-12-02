@@ -46,6 +46,35 @@ final class StoryCard
         ));
     }
 
+    /**
+     * A real excerpt or a password-protected story keeps WordPress's excerpt. Otherwise the text comes from the content:
+     * imported content opens with a block comment before the heading that repeats the title, so the comments go first.
+     */
+    public static function excerpt(WP_Post $post, int $words): string
+    {
+        $source = has_excerpt($post) || post_password_required($post)
+            ? get_the_excerpt($post)
+            : self::withoutRepeatedTitle(strip_shortcodes((string) preg_replace('#<!--.*?-->#s', '', $post->post_content)), get_the_title($post));
+
+        return wp_trim_words(wp_strip_all_tags($source), $words);
+    }
+
+    /**
+     * Imported stories often open with a heading that repeats the title, which the page already shows.
+     */
+    public static function withoutRepeatedTitle(string $content, string $title): string
+    {
+        if (preg_match('#^\s*<h[1-3][^>]*>(.*?)</h[1-3]>#is', $content, $match) !== 1) {
+            return $content;
+        }
+
+        $heading = trim(html_entity_decode(wp_strip_all_tags($match[1]), ENT_QUOTES));
+
+        return strcasecmp($heading, trim(html_entity_decode($title, ENT_QUOTES))) === 0
+            ? substr($content, strlen($match[0]))
+            : $content;
+    }
+
     public static function orientation(int $postId): string
     {
         return get_post_meta($postId, StoryMeta::ORIENTATION, true) === 'vertical' ? 'vertical' : 'horizontal';

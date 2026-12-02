@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "yourstoryz/reels",
+  "title": "Reels",
+  "category": "widgets",
+  "icon": "columns",
+  "description": "Shows portrait stories as a swipeable row with a player.",
+  "textdomain": "yourstoryz",
+  "attributes": {
+    "count": {
+      "type": "integer",
+      "default": 8
+    },
+    "tag": {
+      "type": "string",
+      "default": ""
+    },
+    "showTagFilter": {
+      "type": "boolean",
+      "default": true
+    },
+    "showArchiveLink": {
+      "type": "boolean",
+      "default": true
+    },
+    "preview": {
+      "type": "boolean",
+      "default": true
+    },
+    "openInPlayer": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "styles": [
+    {
+      "name": "default",
+      "label": "Standard",
+      "isDefault": true
+    },
+    {
+      "name": "stage",
+      "label": "Stage"
+    }
+  ],
+  "supports": {
+    "html": false
+  },
+  "editorScript": "file:./editor.js",
+  "editorStyle": "yourstoryz-frontend"
+}
