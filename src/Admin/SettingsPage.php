@@ -203,10 +203,9 @@ final class SettingsPage
     }
 
     /**
-     * The data the settings template prints, resolved up front so the template makes no API calls. Sites that had a
-     * token before the account was stored get it looked up on the next visit, and a failed lookup is retried after an
-     * hour. Only a pretty archive link ends in the slug, with or without a trailing slash; with plain permalinks the
-     * slug is not in the url, so the prefix is null and the preview stays static.
+     * Resolved up front so the template makes no API calls. Sites that had a token before the account was stored get
+     * it looked up here. With plain permalinks the archive link does not end in the slug, so the prefix is null and the
+     * preview stays static.
      *
      * @return array{
      *     connected: bool,
@@ -312,9 +311,6 @@ final class SettingsPage
         return (string) ($data['name'] ?? $data['email'] ?? '');
     }
 
-    /**
-     * A 401 means the token is wrong, so the account it was verified for no longer applies.
-     */
     private function verifyConnection(): void
     {
         try {

@@ -53,7 +53,6 @@ beforeEach(function () {
 
     $this->lockQueries = [];
 
-    // INSERT IGNORE semantics for the lock row: 1 affected row when inserted, 0 when the option already exists.
     $GLOBALS['wpdb'] = new class($this->store, $this->lockQueries)
     {
         public string $posts = 'wp_posts';

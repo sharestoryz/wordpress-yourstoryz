@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace YourStoryz\Support;
 
 /**
- * Mirrors WP_Upgrader::create_lock(): INSERT IGNORE on the unique option_name is atomic, so only one request inserts
- * the row; it reports 0 affected rows when the lock exists. add_option() is not used because the object cache can
- * report a missing row that exists. A lock older than the TTL belongs to a run that died without releasing it: it is
- * deleted only while it still holds the stale value that was read, so a request that lost the race cannot delete the
- * fresh lock of the winner, and is then inserted once more, which is again a single winner.
+ * INSERT IGNORE on the unique option_name, as WP_Upgrader::create_lock() does, so only one request inserts the row.
+ * add_option() is not used because the object cache can report a missing row that exists. A stale lock is deleted
+ * only while it still holds the value that was read, so a request that lost the race cannot delete the winner's
+ * fresh lock.
  */
 final class OptionLock
 {

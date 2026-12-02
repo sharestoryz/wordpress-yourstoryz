@@ -91,9 +91,9 @@ final class StoryPage
     }
 
     /**
-     * Renders nothing outside the story archive. The featured excerpt skips the opening heading that repeats the title,
-     * which WordPress would otherwise start its auto-excerpt with. A password-protected story never exposes its content,
-     * so its excerpt is the one WordPress returns for it.
+     * The featured excerpt skips the opening heading that repeats the title, which WordPress would otherwise start its
+     * auto-excerpt with. A password-protected story never exposes its content, so its excerpt is the one WordPress
+     * returns for it.
      */
     public function archive(): string
     {

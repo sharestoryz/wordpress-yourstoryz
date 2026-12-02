@@ -42,9 +42,7 @@ final class Importer
     ) {}
 
     /**
-     * Existing posts are read with one query over every story post of any status except auto-draft, trash included,
-     * so a trashed post is not recreated. A post kept by an earlier import may lack a featured image because its
-     * download failed then, so it gets another attempt.
+     * Trashed posts count as existing, so a story an editor trashed is not recreated.
      *
      * @param  list<SourceStory>  $stories
      */

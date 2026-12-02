@@ -17,6 +17,8 @@ final class SourceSection
     ) {}
 
     /**
+     * When the departments cannot be loaded the select would post "entire company" and widen the import, so the template leaves the fields out.
+     *
      * @return array{
      *     companies: list<array{id: int, name: string}>,
      *     departments: list<array{id: int, name: string}>,
@@ -25,8 +27,6 @@ final class SourceSection
      *     notice: array{type: string, message: string}|null,
      *     departments_failed: bool,
      * }
-     *
-     * When the departments cannot be loaded the select would post "entire company" and widen the import, so the template leaves the fields out.
      */
     public function view(): array
     {

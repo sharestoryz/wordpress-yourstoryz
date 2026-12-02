@@ -24,9 +24,6 @@ final class ApiException extends RuntimeException
         parent::__construct($message, $status, $previous);
     }
 
-    /**
-     * No response (connection error, timeout), a 408, 429 or 5xx is worth a retry; 401, 404 and the like will not change.
-     */
     public function isTransient(): bool
     {
         return $this->kind === self::KIND_UNREACHABLE || in_array($this->status, [408, 429], true) || $this->status >= 500;

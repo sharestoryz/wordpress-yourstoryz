@@ -50,9 +50,6 @@ final class PreviewPage
         $this->adminAction->redirect(self::SLUG);
     }
 
-    /**
-     * The settings page posts here too and wants its user back on the settings page.
-     */
     public function handleImport(): void
     {
         $this->adminAction->authorize(self::ACTION_IMPORT);

@@ -242,8 +242,8 @@ final class Upgrader
     }
 
     /**
-     * Story ids come from 2.0.x posts of any status. 2.0.x inserts without a post type, so they are plain posts; other
-     * plugins also use the generic reference_id meta key on their own post types.
+     * 2.0.x inserts without a post type, so its imports are plain posts; other plugins also use the generic
+     * reference_id meta key on their own post types.
      */
     private function migrateLegacyImports(): void
     {
