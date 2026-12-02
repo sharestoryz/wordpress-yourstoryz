@@ -95,6 +95,8 @@ final class ReelsBlock
     }
 
     /**
+     * Tag names arrive HTML-encoded from WordPress, so they are decoded here for the filter to compare and for the attributes and the player to escape once.
+     *
      * @return array<string, mixed>
      */
     private function reel(WP_Post $post): array
@@ -102,7 +104,10 @@ final class ReelsBlock
         return StoryCard::fromPost($post) + [
             'video_url' => (string) get_post_meta($post->ID, StoryMeta::VIDEO_URL, true),
             'excerpt' => get_the_excerpt($post),
-            'tags' => StoryCard::tags($post->ID),
+            'tags' => array_map(
+                fn (array $tag): array => ['name' => html_entity_decode($tag['name'], ENT_QUOTES, 'UTF-8')] + $tag,
+                StoryCard::tags($post->ID),
+            ),
         ];
     }
 

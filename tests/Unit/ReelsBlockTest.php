@@ -229,6 +229,18 @@ it('leaves the chips out when the tag filter is off', function () {
     expect(yourstoryzChipLabels(yourstoryzReelsBlock()->render(['showTagFilter' => false])))->toBe([]);
 });
 
+it('decodes tag names so the filter and the attributes escape them once', function () {
+    WP_Query::$stories = [yourstoryzReel(1, 'Eerste'), yourstoryzReel(2, 'Tweede')];
+    yourstoryzReelTags(1, ['Rock &amp; Roll']);
+    yourstoryzReelTags(2, ['Zorg']);
+
+    $html = yourstoryzReelsBlock()->render();
+
+    expect(yourstoryzChipLabels($html))->toBe(['All', '#Rock &amp; Roll', '#Zorg'])
+        ->and($html)->toContain('data-tag="Rock & Roll"')
+        ->toContain('data-ys-tags="["Rock & Roll"]"');
+});
+
 it('stores the tags of a card as JSON for the filter', function () {
     yourstoryzReelTags(1, ['Events', 'Zorg']);
 
