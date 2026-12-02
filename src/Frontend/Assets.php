@@ -12,9 +12,13 @@ final class Assets
 
     public const VIDEO_HANDLE = 'yourstoryz-video';
 
+    public const REELS_HANDLE = 'yourstoryz-reels';
+
     private const STYLESHEET = 'assets/build/frontend.css';
 
     private const VIDEO_SCRIPT = 'assets/js/video.js';
+
+    private const REELS_SCRIPT = 'assets/js/reels.js';
 
     public function __construct(
         private readonly string $directory = YOURSTORYZ_DIR,
@@ -33,6 +37,14 @@ final class Assets
         wp_register_script(
             self::VIDEO_HANDLE,
             plugins_url(self::VIDEO_SCRIPT, $this->file),
+            [],
+            $this->version,
+            ['in_footer' => true, 'strategy' => 'defer'],
+        );
+
+        wp_register_script(
+            self::REELS_HANDLE,
+            plugins_url(self::REELS_SCRIPT, $this->file),
             [],
             $this->version,
             ['in_footer' => true, 'strategy' => 'defer'],
