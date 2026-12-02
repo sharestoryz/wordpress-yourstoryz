@@ -19,7 +19,7 @@ use YourStoryz\StoryMeta;
  */
 final class Importer
 {
-    /** @var array<string, true> */
+    /** @var array<string, int> source|lang key => post id, 0 for a permanently deleted story (no post to retry) */
     private array $existing = [];
 
     /** @var array<int, int|null> video id => attachment id, null when the sideload failed */
@@ -50,7 +50,7 @@ final class Importer
         $this->skipped = 0;
         $this->failed = 0;
         $this->messages = [];
-        $this->existing = $this->existingPosts() + array_fill_keys($this->deletedStories->keys(), true);
+        $this->existing = $this->existingPosts() + array_fill_keys($this->deletedStories->keys(), 0);
         $this->attachments = $this->existingAttachments();
 
         foreach ($stories as $story) {
@@ -77,6 +77,8 @@ final class Importer
         if (isset($this->existing[$key]) || $this->legacyImports->contains($story->id, $story->video->id, $draft->contentId)) {
             $this->skipped++;
 
+            $this->retryThumbnail($story, $draft, $this->existing[$key] ?? 0);
+
             return;
         }
 
@@ -89,7 +91,7 @@ final class Importer
                 return;
             }
 
-            $this->existing[$key] = true;
+            $this->existing[$key] = $postId;
             $this->created++;
 
             $termResult = wp_set_post_terms($postId, $draft->tags, 'post_tag');
@@ -131,6 +133,19 @@ final class Importer
         $arguments['post_date_gmt'] = $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 
         return $arguments;
+    }
+
+    /**
+     * A post kept by an earlier import may have no featured image because its download failed then.
+     * Only the thumbnail is retried; the post itself stays as the editor left it.
+     */
+    private function retryThumbnail(SourceStory $story, PostDraft $draft, int $postId): void
+    {
+        if ($postId === 0 || has_post_thumbnail($postId)) {
+            return;
+        }
+
+        $this->attachThumbnail($story, $draft, $postId);
     }
 
     private function attachThumbnail(SourceStory $story, PostDraft $draft, int $postId): void
@@ -181,14 +196,14 @@ final class Importer
      * One query for every story post of any status except auto-draft (trash included, so a
      * trashed post is not recreated).
      *
-     * @return array<string, true>
+     * @return array<string, int> key => post id
      */
     private function existingPosts(): array
     {
         global $wpdb;
 
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT source.meta_value AS source_id, lang.meta_value AS lang
+            "SELECT posts.ID AS post_id, source.meta_value AS source_id, lang.meta_value AS lang
             FROM {$wpdb->posts} AS posts
             INNER JOIN {$wpdb->postmeta} AS source ON source.post_id = posts.ID AND source.meta_key = %s
             INNER JOIN {$wpdb->postmeta} AS lang ON lang.post_id = posts.ID AND lang.meta_key = %s
@@ -201,7 +216,7 @@ final class Importer
         $existing = [];
 
         foreach ((array) $rows as $row) {
-            $existing[StoryMeta::identity((string) $row->source_id, (string) $row->lang)] = true;
+            $existing[StoryMeta::identity((string) $row->source_id, (string) $row->lang)] = (int) $row->post_id;
         }
 
         return $existing;
