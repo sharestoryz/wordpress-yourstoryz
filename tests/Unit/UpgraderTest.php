@@ -78,15 +78,58 @@ beforeEach(function () {
 
         public string $posts = 'wp_posts';
 
+        public string $options = 'wp_options';
+
+        public ?Throwable $failure = null;
+
+        private array $args = [];
+
         public function __construct(private $test) {}
 
         public function prepare(string $query, ...$args): string
         {
+            $this->args = $args;
+
             return $query.'|'.implode('|', $args);
+        }
+
+        public function query(string $query): int
+        {
+            [$name, $value] = $this->args;
+            $exists = array_key_exists($name, $this->test->store);
+
+            if (str_starts_with($query, 'DELETE')) {
+                if (! $exists || (string) $this->test->store[$name] !== (string) $value) {
+                    return 0;
+                }
+
+                unset($this->test->store[$name]);
+
+                return 1;
+            }
+
+            if ($exists) {
+                return 0;
+            }
+
+            $this->test->store[$name] = $value;
+
+            return 1;
+        }
+
+        public function get_var(string $query): ?string
+        {
+            $value = $this->test->store[$this->args[0]] ?? null;
+
+            return $value === null ? null : (string) $value;
         }
 
         public function get_col(string $query): array
         {
+            if ($this->failure !== null) {
+                throw $this->failure;
+            }
+
             $this->test->referenceQuery = $query;
 
             return $this->test->referenceIds;
@@ -255,8 +298,7 @@ it('retries on the next admin_init after a transient API error in the source ste
 
     ($this->upgrader)([GetCompanies::class => $response])->maybeRun();
 
-    expect($this->store)->not->toHaveKeys(['yourstoryz_db_version', 'yourstoryz_upgrade_notice', 'yourstoryz_upgrade_lock', 'yourstoryz_source', 'yourstoryz_legacy_imports'])
-        ->and($this->scheduled)->toBe([]);
+    expect($this->store)->not->toHaveKeys(['yourstoryz_db_version', 'yourstoryz_upgrade_notice', 'yourstoryz_upgrade_lock', 'yourstoryz_source']);
 
     unset($this->transients['yourstoryz_upgrade_retry']);
     ($this->upgrader)()->maybeRun();
@@ -264,7 +306,7 @@ it('retries on the next admin_init after a transient API error in the source ste
     expect($this->store['yourstoryz_db_version'])->toBe('2.1.0')
         ->and($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 5])
         ->and($this->store['yourstoryz_legacy_imports']['story_ids'])->toBe([101])
-        ->and($this->scheduled)->toBe([['daily', 'yourstoryz_import']]);
+        ->and($this->scheduled)->toBe([['daily', 'yourstoryz_import'], ['daily', 'yourstoryz_import']]);
 })->with([
     '500' => fn () => MockResponse::make([], 500),
     '503' => fn () => MockResponse::make([], 503),
@@ -272,6 +314,19 @@ it('retries on the next admin_init after a transient API error in the source ste
     '429' => fn () => MockResponse::make([], 429),
     'unreachable' => fn () => fn (PendingRequest $request) => throw new FatalRequestException(new Exception('timeout'), $request),
 ]);
+
+it('migrates the legacy imports and the schedule even when the source step is postponed', function () {
+    ini_set('error_log', '/dev/null');
+    $this->store = ['yourstoryz_api_token' => 'abc', 'yourstoryz_storiable_type' => 'Department', 'yourstoryz_storiable_id' => '5', 'yourstoryz_enable_cron' => '1'];
+    $this->referenceIds = ['101'];
+
+    ($this->upgrader)([GetCompanies::class => MockResponse::make([], 503)])->maybeRun();
+
+    expect($this->store['yourstoryz_legacy_imports']['story_ids'])->toBe([101])
+        ->and($this->scheduled)->toBe([['daily', 'yourstoryz_import']])
+        ->and($this->transients)->toHaveKey('yourstoryz_upgrade_retry')
+        ->and($this->store)->not->toHaveKeys(['yourstoryz_db_version', 'yourstoryz_source', 'yourstoryz_upgrade_lock']);
+});
 
 it('postpones the upgrade when the API is down while resolving the only company', function () {
     ini_set('error_log', '/dev/null');
@@ -309,7 +364,7 @@ it('clears the legacy cron hooks without legacy options, but only while the db v
     expect($this->cleared)->toBe([]);
 });
 
-it('runs the steps in order: token, source, legacy imports, schedule', function () {
+it('runs the steps in order: token, legacy imports, schedule, source', function () {
     $this->store = ['yourstoryz_api_token' => 'abc', 'yourstoryz_storiable_type' => 'Company', 'yourstoryz_storiable_id' => '116'];
     $order = [];
     Functions\when('update_option')->alias(function ($key, $value) use (&$order) {
@@ -329,7 +384,7 @@ it('runs the steps in order: token, source, legacy imports, schedule', function 
 
     $steps = array_values(array_intersect($order, ['yourstoryz_token', 'yourstoryz_source', 'yourstoryz_legacy_imports', 'schedule']));
 
-    expect($steps)->toBe(['yourstoryz_token', 'yourstoryz_source', 'yourstoryz_legacy_imports', 'schedule']);
+    expect($steps)->toBe(['yourstoryz_token', 'yourstoryz_legacy_imports', 'schedule', 'yourstoryz_source']);
 });
 
 it('plans the first scheduled import one interval from now', function () {
@@ -425,22 +480,7 @@ it('sets a notice when the saved company is not one of the token companies', fun
 it('still writes the db version and a notice when a step throws', function () {
     ini_set('error_log', '/dev/null');
     $this->store = ['yourstoryz_api_token' => 'abc'];
-    $GLOBALS['wpdb'] = new class
-    {
-        public string $postmeta = 'wp_postmeta';
-
-        public string $posts = 'wp_posts';
-
-        public function prepare(string $query, ...$args): string
-        {
-            return $query;
-        }
-
-        public function get_col(string $query): array
-        {
-            throw new JsonException('Syntax error');
-        }
-    };
+    $GLOBALS['wpdb']->failure = new JsonException('Syntax error');
 
     ($this->upgrader)()->maybeRun();
 
@@ -550,22 +590,7 @@ it('shows a separate text for a failed step', function () {
 it('does not let a failed step overwrite the source notice', function () {
     ini_set('error_log', '/dev/null');
     $this->store = ['yourstoryz_api_token' => 'abc', 'yourstoryz_upgrade_notice' => 'source'];
-    $GLOBALS['wpdb'] = new class
-    {
-        public string $postmeta = 'wp_postmeta';
-
-        public string $posts = 'wp_posts';
-
-        public function prepare(string $query, ...$args): string
-        {
-            return $query;
-        }
-
-        public function get_col(string $query): array
-        {
-            throw new JsonException('Syntax error');
-        }
-    };
+    $GLOBALS['wpdb']->failure = new JsonException('Syntax error');
 
     ($this->upgrader)()->maybeRun();
 

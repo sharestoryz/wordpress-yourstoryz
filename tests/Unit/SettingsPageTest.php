@@ -87,8 +87,14 @@ beforeEach(function () {
 
         return 1;
     });
-    Functions\when('wp_next_scheduled')->justReturn(false);
-    Functions\when('wp_schedule_event')->justReturn(true);
+    $this->nextScheduled = false;
+    $this->scheduledEvents = 0;
+    Functions\when('wp_next_scheduled')->alias(fn (): int|false => $this->nextScheduled);
+    Functions\when('wp_schedule_event')->alias(function (): bool {
+        $this->scheduledEvents++;
+
+        return true;
+    });
     Functions\when('wp_get_schedules')->justReturn([
         'hourly' => ['interval' => 3600],
         'twicedaily' => ['interval' => 43200],
@@ -380,6 +386,18 @@ function yourstoryzStubRender(): void
     Functions\when('absint')->alias(fn (mixed $value): int => abs((int) $value));
     Functions\when('wp_date')->justReturn('25 november, 03:00');
 }
+
+it('restores a missing import event on a save that changed nothing', function (int|false $next, int $expected) {
+    $this->store += ['yourstoryz_token' => 'secret', 'yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'daily'];
+    $this->nextScheduled = $next;
+
+    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_auto_import' => '1', 'yourstoryz_import_interval' => 'daily']);
+
+    expect($this->scheduledEvents)->toBe($expected)->and($this->rescheduled)->toBe(0);
+})->with([
+    'event missing' => [false, 1],
+    'event present' => [1700000000, 0],
+]);
 
 it('reschedules only when auto-import or the interval changed', function (array $stored, array $post, int $expected) {
     $this->store += ['yourstoryz_token' => 'secret'] + $stored;

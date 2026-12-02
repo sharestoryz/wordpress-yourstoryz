@@ -10,6 +10,7 @@ use YourStoryz\Settings;
 use YourStoryz\Source;
 use YourStoryz\SourceSettings;
 use YourStoryz\StoryCatalog;
+use YourStoryz\Support\OptionLock;
 
 /**
  * Single entry point for imports: the cron event and the "Nu importeren" button both run through here,
@@ -82,7 +83,9 @@ final class ImportRunner
             return $this->outcome(self::STATUS_NO_SOURCE);
         }
 
-        if (! $this->acquireLock()) {
+        $lock = new OptionLock(self::LOCK, self::LOCK_TTL);
+
+        if (! $lock->acquire()) {
             return $this->outcome(self::STATUS_LOCKED);
         }
 
@@ -107,42 +110,8 @@ final class ImportRunner
         } catch (Throwable $throwable) {
             return $this->outcome(self::STATUS_ERROR, null, $throwable->getMessage());
         } finally {
-            delete_option(self::LOCK);
+            $lock->release();
         }
-    }
-
-    /**
-     * Mirrors WP_Upgrader::create_lock(): INSERT IGNORE on the unique option_name is atomic, so only one request
-     * inserts the row; it reports 0 affected rows when the lock exists. A lock older than LOCK_TTL belongs to a run
-     * that died without releasing it: it is deleted and acquired once more, which is again a single winner. The row is
-     * read directly because the INSERT bypasses the object cache, so get_option() may still serve a cached "missing".
-     */
-    private function acquireLock(bool $retry = true): bool
-    {
-        global $wpdb;
-
-        $inserted = $wpdb->query($wpdb->prepare(
-            "INSERT IGNORE INTO `{$wpdb->options}` ( `option_name`, `option_value`, `autoload` ) VALUES (%s, %s, 'off') /* LOCK */",
-            self::LOCK,
-            time()
-        ));
-
-        if ($inserted) {
-            return true;
-        }
-
-        $lockedAt = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT option_value FROM `{$wpdb->options}` WHERE option_name = %s",
-            self::LOCK
-        ));
-
-        if (! $retry || $lockedAt === 0 || time() - $lockedAt < self::LOCK_TTL) {
-            return false;
-        }
-
-        delete_option(self::LOCK);
-
-        return $this->acquireLock(false);
     }
 
     /**

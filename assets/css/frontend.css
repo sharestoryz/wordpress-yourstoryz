@@ -90,6 +90,7 @@
     color: #fff;
 }
 
+/* The selector is this specific on purpose, to beat the button styles of Twenty Twenty-One. */
 .ys-video button.ys-video__play[data-ys-play][type="button"] {
     position: absolute;
     top: 50%;

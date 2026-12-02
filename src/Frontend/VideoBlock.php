@@ -33,7 +33,7 @@ final class VideoBlock
     {
         $postId = (int) ($block->context['postId'] ?? get_the_ID());
 
-        $video = $postId === 0 ? '' : $this->renderer->renderPost($postId);
+        $video = $postId === 0 || post_password_required($postId) ? '' : $this->renderer->renderPost($postId);
 
         if ($video !== '' || ! $this->isEditing()) {
             return $video;

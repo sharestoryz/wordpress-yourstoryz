@@ -25,6 +25,8 @@ final class StoryMeta
 
     public const UPDATED_AT = '_ysz_updated_at';
 
+    public const THUMBNAIL_FAILED = '_ysz_thumbnail_failed';
+
     /**
      * Identifies one imported post: a source story in one language.
      */

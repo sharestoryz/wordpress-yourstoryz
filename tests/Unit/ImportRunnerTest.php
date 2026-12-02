@@ -78,6 +78,16 @@ beforeEach(function () {
             $this->queries[] = $query;
             [$name, $value] = $this->args;
 
+            if (str_starts_with($query, 'DELETE')) {
+                if (! array_key_exists($name, $this->store) || (string) $this->store[$name] !== $value) {
+                    return 0;
+                }
+
+                unset($this->store[$name]);
+
+                return 1;
+            }
+
             if (array_key_exists($name, $this->store)) {
                 return 0;
             }
@@ -134,7 +144,7 @@ it('takes over a stale lock left behind by a dead run', function () {
     $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = [];
 
     expect($this->runner->run()['status'])->toBe(ImportRunner::STATUS_DONE)
-        ->and($this->lockQueries)->toHaveCount(2)
+        ->and($this->lockQueries)->toHaveCount(3)
         ->and($this->store)->not->toHaveKey(ImportRunner::LOCK);
 });
 
@@ -144,7 +154,7 @@ it('takes over a stale lock even when get_option serves a cached miss', function
     Functions\when('get_option')->alias(fn ($key, $default = false) => $key === ImportRunner::LOCK ? $default : ($this->store[$key] ?? $default));
 
     expect($this->runner->run()['status'])->toBe(ImportRunner::STATUS_DONE)
-        ->and($this->lockQueries)->toHaveCount(2);
+        ->and($this->lockQueries)->toHaveCount(3);
 });
 
 it('takes the lock with one atomic INSERT IGNORE and releases it afterwards', function () {

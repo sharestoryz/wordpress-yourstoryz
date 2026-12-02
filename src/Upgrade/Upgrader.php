@@ -11,6 +11,7 @@ use YourStoryz\Import\ImportRunner;
 use YourStoryz\Import\LegacyImports;
 use YourStoryz\Settings;
 use YourStoryz\SourceSettings;
+use YourStoryz\Support\OptionLock;
 
 /**
  * One-shot import of the settings of 1.3.2 and 2.0.x. Activation hooks do not fire on a plugin update, so it runs
@@ -96,16 +97,10 @@ final class Upgrader
             return;
         }
 
-        if (! add_option(self::OPTION_LOCK, time(), '', false)) {
-            if (time() - (int) get_option(self::OPTION_LOCK, 0) < self::LOCK_TTL) {
-                return;
-            }
+        $lock = new OptionLock(self::OPTION_LOCK, self::LOCK_TTL);
 
-            delete_option(self::OPTION_LOCK);
-
-            if (! add_option(self::OPTION_LOCK, time(), '', false)) {
-                return;
-            }
+        if (! $lock->acquire()) {
+            return;
         }
 
         try {
@@ -117,15 +112,12 @@ final class Upgrader
                 }
 
                 if ($this->anyLegacy(self::LEGACY_OPTIONS)) {
-                    foreach ([$this->migrateToken(...), $this->migrateSource(...), $this->migrateLegacyImports(...), $this->migrateImportSchedule(...)] as $step) {
+                    foreach ([$this->migrateToken(...), $this->migrateLegacyImports(...), $this->migrateImportSchedule(...), $this->migrateSource(...)] as $step) {
                         try {
                             $step();
                         } catch (Throwable $exception) {
-                            if ($exception instanceof ApiException && self::isTransient($exception)) {
-                                set_transient(self::TRANSIENT_RETRY, time(), self::RETRY_DELAY);
-                                error_log('YourStoryz upgrade postponed, API unavailable: '.$exception->getMessage());
-
-                                return;
+                            if ($exception instanceof ApiException && $exception->isTransient()) {
+                                throw $exception;
                             }
 
                             add_option(self::OPTION_NOTICE, 'failed', '', false);
@@ -136,17 +128,12 @@ final class Upgrader
             }
 
             update_option(self::OPTION_DB_VERSION, $this->version);
+        } catch (ApiException $exception) {
+            set_transient(self::TRANSIENT_RETRY, time(), self::RETRY_DELAY);
+            error_log('YourStoryz upgrade postponed, API unavailable: '.$exception->getMessage());
         } finally {
-            delete_option(self::OPTION_LOCK);
+            $lock->release();
         }
-    }
-
-    /**
-     * No response (connection error, timeout), a 408, 429 or 5xx is worth a retry; 401, 404 and the like will not change.
-     */
-    private static function isTransient(ApiException $exception): bool
-    {
-        return $exception->kind === ApiException::KIND_UNREACHABLE || in_array($exception->status, [408, 429], true) || $exception->status >= 500;
     }
 
     public function renderNotice(): void
@@ -221,7 +208,7 @@ final class Upgrader
 
             $saved = $companyId !== null && $this->source->save($companyId, $departmentId);
         } catch (ApiException $exception) {
-            if (self::isTransient($exception)) {
+            if ($exception->isTransient()) {
                 throw $exception;
             }
 

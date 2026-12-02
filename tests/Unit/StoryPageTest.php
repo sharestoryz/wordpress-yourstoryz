@@ -78,6 +78,7 @@ beforeEach(function () {
     Functions\when('get_the_excerpt')->justReturn('Visitors experienced live demos.');
     Functions\when('has_excerpt')->justReturn(true);
     Functions\when('wp_strip_all_tags')->alias(fn (string $text): string => trim(strip_tags($text)));
+    Functions\when('strip_shortcodes')->alias(fn (string $text): string => preg_replace('#\[[^\]]+\]#', '', $text));
     Functions\when('wp_trim_words')->returnArg();
     Functions\when('paginate_links')->justReturn(['<span class="page-numbers current">1</span>', '<a class="page-numbers" href="/stories/page/2/">2</a>']);
     Functions\when('wp_kses_post')->returnArg();
@@ -186,6 +187,27 @@ it('builds the featured excerpt without the repeated title when there is no hand
     $html = yourstoryzStoryPage()->archive();
 
     expect($html)->toContain('Eerste zin.')->not->toContain('Visitors experienced live demos.')->not->toContain('>Nieuwste</h1>');
+});
+
+it('strips shortcodes from the featured excerpt built from the content', function () {
+    Functions\when('has_excerpt')->justReturn(false);
+    $story = yourstoryzPagePost(1, 'Nieuwste');
+    $story->post_content = '<p>Eerste zin [gallery ids="1,2"] en verder.</p>';
+
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([$story], 1);
+
+    expect(yourstoryzStoryPage()->archive())->toContain('Eerste zin  en verder.')->not->toContain('[gallery');
+});
+
+it('never builds the featured excerpt from the content of a password-protected story', function () {
+    Functions\when('has_excerpt')->justReturn(false);
+    $story = yourstoryzPagePost(1, 'Nieuwste');
+    $story->post_password = 'secret';
+    $story->post_content = '<p>Geheime tekst.</p>';
+
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([$story], 1);
+
+    expect(yourstoryzStoryPage()->archive())->toContain('Visitors experienced live demos.')->not->toContain('Geheime tekst.');
 });
 
 it('shows every story as a card after the first page', function () {

@@ -92,7 +92,8 @@ final class StoryPage
 
     /**
      * Renders nothing outside the story archive. The featured excerpt skips the opening heading that repeats the title,
-     * which WordPress would otherwise start its auto-excerpt with.
+     * which WordPress would otherwise start its auto-excerpt with. A password-protected story never exposes its content,
+     * so its excerpt is the one WordPress returns for it.
      */
     public function archive(): string
     {
@@ -111,9 +112,9 @@ final class StoryPage
         $excerptSource = '';
 
         if ($featured !== null) {
-            $excerptSource = has_excerpt($featured)
+            $excerptSource = has_excerpt($featured) || post_password_required($featured)
                 ? get_the_excerpt($featured)
-                : $this->withoutRepeatedTitle((string) preg_replace('#<!--.*?-->#s', '', $featured->post_content), get_the_title($featured));
+                : $this->withoutRepeatedTitle(strip_shortcodes((string) preg_replace('#<!--.*?-->#s', '', $featured->post_content)), get_the_title($featured));
         }
 
         ob_start();

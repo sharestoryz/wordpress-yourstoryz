@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace YourStoryz\Import;
 
-use DateTimeImmutable;
 use DateTimeZone;
 use Throwable;
 use WP_Error;
@@ -15,7 +14,8 @@ use YourStoryz\StoryMeta;
 
 /**
  * Writes the posts planned from source stories. Takes stories (not the catalog) so the caller
- * decides which stories to import. Keeps per-run state: not re-entrant.
+ * decides which stories to import. Keeps per-run state: not re-entrant. Only a post whose first thumbnail download
+ * failed is flagged and retried on later imports, so a featured image an editor removed is not added back.
  */
 final class Importer
 {
@@ -117,7 +117,13 @@ final class Importer
 
             $existingPostId = $this->existing[$key] ?? 0;
 
-            if ($existingPostId !== 0 && ! has_post_thumbnail($existingPostId)) {
+            if (
+                $existingPostId !== 0
+                && $story->video->thumbnailUrl !== ''
+                && get_post_meta($existingPostId, StoryMeta::THUMBNAIL_FAILED, true) !== ''
+                && get_post_status($existingPostId) !== 'trash'
+                && ! has_post_thumbnail($existingPostId)
+            ) {
                 $this->attachThumbnail($story, $draft, $existingPostId);
             }
 
@@ -133,14 +139,11 @@ final class Importer
                 'meta_input' => $draft->meta,
             ];
 
-            if ($draft->date !== '') {
-                try {
-                    $date = new DateTimeImmutable($draft->date);
+            $date = $draft->date === '' ? false : date_create_immutable($draft->date);
 
-                    $postArguments['post_date'] = $date->setTimezone(wp_timezone())->format('Y-m-d H:i:s');
-                    $postArguments['post_date_gmt'] = $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-                } catch (Throwable) {
-                }
+            if ($date !== false) {
+                $postArguments['post_date'] = $date->setTimezone(wp_timezone())->format('Y-m-d H:i:s');
+                $postArguments['post_date_gmt'] = $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
             }
 
             $postId = wp_insert_post(wp_slash($postArguments), true);
@@ -192,8 +195,11 @@ final class Importer
             }
         }
 
-        if ($this->attachments[$videoId] !== null) {
+        if ($this->attachments[$videoId] === null) {
+            update_post_meta($postId, StoryMeta::THUMBNAIL_FAILED, '1');
+        } else {
             set_post_thumbnail($postId, $this->attachments[$videoId]);
+            delete_post_meta($postId, StoryMeta::THUMBNAIL_FAILED);
         }
     }
 

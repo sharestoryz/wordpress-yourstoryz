@@ -49,6 +49,8 @@ beforeEach(function () {
     $this->terms = [];
     $this->legacy = [];
     $this->thumbnailed = [];
+    $this->failedFlags = [];
+    $this->postStatuses = [];
 
     $test = $this;
     $GLOBALS['wpdb'] = new class($test)
@@ -99,10 +101,23 @@ beforeEach(function () {
     });
     Functions\when('has_post_thumbnail')->alias(fn (int $postId) => isset($this->thumbnails[$postId]) || in_array($postId, $this->thumbnailed, true));
     Functions\when('update_post_meta')->alias(function (int $id, string $key, string $value) {
+        if ($key === '_ysz_thumbnail_failed') {
+            $this->failedFlags[$id] = $value;
+
+            return true;
+        }
+
         $this->attachmentMeta[$id] = [$key, $value];
 
         return true;
     });
+    Functions\when('get_post_meta')->alias(fn (int $id) => $this->failedFlags[$id] ?? '');
+    Functions\when('delete_post_meta')->alias(function (int $id) {
+        unset($this->failedFlags[$id]);
+
+        return true;
+    });
+    Functions\when('get_post_status')->alias(fn (int $id) => $this->postStatuses[$id] ?? 'publish');
     Functions\when('media_sideload_image')->alias(function (string $url, int $postId, string $title, string $return) {
         $this->sideloads[] = [$url, $postId, $return];
 
@@ -228,6 +243,7 @@ it('does not sideload for a story whose posts all exist and have a thumbnail', f
 });
 
 it('gives a skipped post without thumbnail one, reusing the attachment of the video', function () {
+    $this->failedFlags = [55 => '1'];
     $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
     $this->attachmentRows = [(object) ['video_id' => '3', 'attachment_id' => '42']];
 
@@ -237,10 +253,41 @@ it('gives a skipped post without thumbnail one, reusing the attachment of the vi
         ->and($result->skipped)->toBe(1)
         ->and($this->inserted)->toBe([])
         ->and($this->sideloads)->toBe([])
-        ->and($this->thumbnails)->toBe([55 => 42]);
+        ->and($this->thumbnails)->toBe([55 => 42])
+        ->and($this->failedFlags)->toBe([]);
+});
+
+it('leaves a skipped post without the failure flag alone, even when it has no thumbnail', function () {
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+
+    (new Importer)->import([importerStory(7, 3)]);
+
+    expect($this->sideloads)->toBe([])->and($this->thumbnails)->toBe([]);
+});
+
+it('does not retry the thumbnail of a trashed post', function () {
+    $this->failedFlags = [55 => '1'];
+    $this->postStatuses = [55 => 'trash'];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+
+    (new Importer)->import([importerStory(7, 3)]);
+
+    expect($this->sideloads)->toBe([])->and($this->thumbnails)->toBe([]);
+});
+
+it('does not retry the thumbnail when the story has no thumbnail url', function () {
+    $this->failedFlags = [55 => '1'];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $story = importerStory(7, 3);
+    $video = $story->video;
+
+    (new Importer)->import([new SourceStory($story->id, $story->title, $story->description, new SourceVideo($video->id, null, $video->videoUrl, '', $video->contents), null, $story->createdAt, $story->updatedAt)]);
+
+    expect($this->sideloads)->toBe([])->and($this->thumbnails)->toBe([]);
 });
 
 it('sideloads once for skipped posts of one video that have no thumbnail yet', function () {
+    $this->failedFlags = [55 => '1', 56 => '1'];
     $this->postRows = [
         (object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl'],
         (object) ['post_id' => '56', 'source_id' => '7', 'lang' => 'en'],
@@ -275,6 +322,7 @@ it('keeps the post without featured image and reports a message when the sideloa
     expect($result->created)->toBe(2)
         ->and($result->failed)->toBe(0)
         ->and($this->thumbnails)->toBe([])
+        ->and($this->failedFlags)->toBe([101 => '1', 102 => '1'])
         ->and($this->sideloads)->toHaveCount(1)
         ->and($result->messages)->toHaveCount(1)
         ->and($result->messages[0])->toContain('Download mislukt');

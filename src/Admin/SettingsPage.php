@@ -89,6 +89,8 @@ final class SettingsPage
 
         if ($schedule !== [$this->settings->autoImport(), $this->settings->importInterval()]) {
             ImportRunner::reschedule();
+        } else {
+            ImportRunner::schedule();
         }
 
         $this->notices->flash('success', __('Settings saved.', 'yourstoryz'));
