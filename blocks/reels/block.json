@@ -45,6 +45,10 @@
     }
   ],
   "supports": {
+    "align": [
+      "wide",
+      "full"
+    ],
     "html": false
   },
   "editorScript": "file:./editor.js",

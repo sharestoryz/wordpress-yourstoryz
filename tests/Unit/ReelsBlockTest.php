@@ -103,6 +103,12 @@ it('registers the block from its directory with a render callback', function () 
         ->and($registrations[0][1])->toBe(['render_callback']);
 });
 
+it('offers wide and full alignment so the stage can run as a full-width band', function () {
+    $block = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/blocks/reels/block.json'), true);
+
+    expect($block['supports']['align'])->toBe(['wide', 'full']);
+});
+
 it('queries the newest published vertical stories without a password', function () {
     yourstoryzReelsBlock()->render();
 

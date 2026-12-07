@@ -361,6 +361,23 @@
     padding-right: var(--ys-reels-pad);
 }
 
+/* Full width runs edge to edge as a band: the bar and the first card line up with the theme's wide content, never closer to the screen edge than the theme's page padding, and the track scrolls to the edge. */
+.wp-block-yourstoryz-reels.alignfull {
+    --ys-reels-inset: max(var(--wp--style--root--padding-left, 1.25rem), calc((100% - var(--wp--style--global--wide-size, 100%)) / 2));
+    padding-inline: 0;
+    border-radius: 0;
+}
+
+.wp-block-yourstoryz-reels.alignfull > .ys-reels__bar {
+    padding-inline: var(--ys-reels-inset);
+}
+
+.wp-block-yourstoryz-reels.alignfull .ys-reels__track {
+    margin-inline: 0;
+    padding-inline: var(--ys-reels-inset);
+    scroll-padding-inline: var(--ys-reels-inset);
+}
+
 .ys-reel {
     position: relative;
     flex: 0 0 72%;
