@@ -8,16 +8,16 @@
 	var useBlockProps = wp.blockEditor.useBlockProps;
 	var InspectorControls = wp.blockEditor.InspectorControls;
 	var PanelBody = wp.components.PanelBody;
-	var RangeControl = wp.components.RangeControl;
+	var Placeholder = wp.components.Placeholder;
 	var ComboboxControl = wp.components.ComboboxControl;
-	var ToggleControl = wp.components.ToggleControl;
 	var ServerSideRender = wp.serverSideRender;
+	var REST_BASE = '/wp/v2/yourstoryz_story';
 
-	function toOption( tag ) {
-		return { value: tag.slug, label: decodeEntities( tag.name ) };
+	function toOption( story ) {
+		return { value: story.id, label: decodeEntities( story.title.rendered ) };
 	}
 
-	function TagPicker( props ) {
+	function StoryPicker( props ) {
 		var searchState = useState( '' );
 		var search = searchState[ 0 ];
 		var setSearch = searchState[ 1 ];
@@ -32,12 +32,13 @@
 			var timer = setTimeout( function () {
 				wp.apiFetch( {
 					path:
-						'/wp/v2/tags?search=' +
+						REST_BASE +
+						'?search=' +
 						encodeURIComponent( search ) +
-						'&per_page=20&_fields=id,slug,name',
+						'&per_page=20&_fields=id,title&status=publish',
 				} )
-					.then( function ( tags ) {
-						setResults( tags.map( toOption ) );
+					.then( function ( stories ) {
+						setResults( stories.map( toOption ) );
 					} )
 					.catch( function () {
 						setResults( [] );
@@ -55,11 +56,9 @@
 				return;
 			}
 
-			wp.apiFetch( {
-				path: '/wp/v2/tags?slug=' + encodeURIComponent( props.value ) + '&_fields=id,slug,name',
-			} )
-				.then( function ( tags ) {
-					setCurrent( tags.length ? toOption( tags[ 0 ] ) : null );
+			wp.apiFetch( { path: REST_BASE + '/' + props.value + '?_fields=id,title' } )
+				.then( function ( story ) {
+					setCurrent( toOption( story ) );
 				} )
 				.catch( function () {
 					setCurrent( null );
@@ -74,23 +73,24 @@
 			options = [ current ].concat( options );
 		}
 
-		options.unshift( { value: '', label: __( 'All tags', 'yourstoryz' ) } );
-
 		return el( ComboboxControl, {
-			label: __( 'Tag', 'yourstoryz' ),
-			value: props.value,
+			label: __( 'Story', 'yourstoryz' ),
+			value: props.value || null,
 			options: options,
 			onFilterValueChange: setSearch,
 			onChange: function ( value ) {
-				props.onChange( value || '' );
+				props.onChange( value ? parseInt( value, 10 ) : 0 );
 			},
 		} );
 	}
 
-	wp.blocks.registerBlockType( 'yourstoryz/stories', {
+	wp.blocks.registerBlockType( 'yourstoryz/selected-story', {
 		edit: function ( props ) {
-			var attributes = props.attributes;
-			var setAttributes = props.setAttributes;
+			var storyId = props.attributes.storyId;
+
+			function setStoryId( value ) {
+				props.setAttributes( { storyId: value } );
+			}
 
 			return el(
 				Fragment,
@@ -101,46 +101,26 @@
 					el(
 						PanelBody,
 						{ title: __( 'Settings', 'yourstoryz' ) },
-						el( RangeControl, {
-							label: __( 'Number of stories', 'yourstoryz' ),
-							value: attributes.count,
-							min: 1,
-							max: 24,
-							onChange: function ( value ) {
-								setAttributes( { count: value } );
-							},
-						} ),
-						el( RangeControl, {
-							label: __( 'Columns', 'yourstoryz' ),
-							value: attributes.columns,
-							min: 1,
-							max: 4,
-							onChange: function ( value ) {
-								setAttributes( { columns: value } );
-							},
-						} ),
-						el( TagPicker, {
-							value: attributes.tag,
-							onChange: function ( value ) {
-								setAttributes( { tag: value } );
-							},
-						} ),
-						el( ToggleControl, {
-							label: __( 'Show link to all stories', 'yourstoryz' ),
-							checked: attributes.showArchiveLink,
-							onChange: function ( value ) {
-								setAttributes( { showArchiveLink: value } );
-							},
-						} )
+						el( StoryPicker, { value: storyId, onChange: setStoryId } )
 					)
 				),
 				el(
 					'div',
 					useBlockProps(),
-					el( ServerSideRender, {
-						block: 'yourstoryz/stories',
-						attributes: attributes,
-					} )
+					storyId
+						? el( ServerSideRender, {
+								block: 'yourstoryz/selected-story',
+								attributes: props.attributes,
+						  } )
+						: el(
+								Placeholder,
+								{
+									icon: 'format-video',
+									label: __( 'Selected story', 'yourstoryz' ),
+									instructions: __( 'Choose a story', 'yourstoryz' ),
+								},
+								el( StoryPicker, { value: storyId, onChange: setStoryId } )
+						  )
 				)
 			);
 		},

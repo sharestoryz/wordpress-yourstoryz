@@ -40,7 +40,7 @@ it('renders the stories block without attributes so the block defaults apply', f
     expect((new Shortcodes)->stories([]))->toBe('<rendered/>');
 
     expect(yourstoryzRenderedBlock())->toBe([
-        'blockName' => 'yourstoryz/stories',
+        'blockName' => 'yourstoryz/latest-stories',
         'attrs' => [],
         'innerBlocks' => [],
         'innerHTML' => '',
@@ -82,7 +82,7 @@ it('renders the story block with the story id', function () {
     expect((new Shortcodes)->story(['id' => '123']))->toBe('<rendered/>');
 
     expect(yourstoryzRenderedBlock())->toMatchArray([
-        'blockName' => 'yourstoryz/story',
+        'blockName' => 'yourstoryz/selected-story',
         'attrs' => ['storyId' => 123],
     ]);
 });

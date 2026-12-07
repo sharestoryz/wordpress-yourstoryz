@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: YourStoryz 2.1.0\n"
+"Project-Id-Version: YourStoryz 2.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/sharestoryz/wordpress-yourstoryz/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T21:31:46+00:00\n"
+"POT-Creation-Date: 2026-12-07T11:38:26+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: yourstoryz\n"
@@ -38,18 +38,17 @@ msgstr ""
 msgid "Sorry, you are not allowed to access this page."
 msgstr ""
 
-#: src/Admin/Menu.php:35
-#: src/Admin/Menu.php:36
+#: src/Admin/Menu.php:46
+#: src/Admin/Menu.php:47
 #: templates/admin/settings.php:63
-#: blocks/stories/editor.js:51
-#: blocks/story-page/editor.js:23
-#: blocks/story/editor.js:103
+#: blocks/latest-stories/editor.js:103
+#: blocks/selected-story/editor.js:103
 msgid "Settings"
 msgstr ""
 
-#: src/Admin/Menu.php:44
-#: src/Admin/Menu.php:45
-#: src/Admin/PreviewPage.php:93
+#: src/Admin/Menu.php:55
+#: src/Admin/Menu.php:56
+#: src/Admin/PreviewPage.php:92
 #: templates/admin/settings.php:72
 msgid "Preview"
 msgstr ""
@@ -82,138 +81,139 @@ msgstr ""
 msgid "Import failed: %s"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:101
+#: src/Admin/PreviewPage.php:100
 msgid "No source has been chosen yet."
 msgstr ""
 
-#: src/Admin/PreviewPage.php:103
+#: src/Admin/PreviewPage.php:102
 msgid "Choose a source under Settings"
 msgstr ""
 
 #. translators: 1: Number of video stories, 2: Number of skipped media stories.
-#: src/Admin/PreviewPage.php:120
+#: src/Admin/PreviewPage.php:119
 #, php-format
 msgid "%1$d video stories · %2$d media stories skipped"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:127
+#: src/Admin/PreviewPage.php:126
 msgid "Refresh"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:131
+#: src/Admin/PreviewPage.php:130
 #: templates/admin/settings.php:259
 msgid "Import now"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:138
+#: src/Admin/PreviewPage.php:137
 msgid "Title"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:139
+#: src/Admin/PreviewPage.php:138
 msgid "Orientation"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:140
+#: src/Admin/PreviewPage.php:139
 msgid "Languages"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:141
+#: src/Admin/PreviewPage.php:140
 msgid "Author"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:142
+#: src/Admin/PreviewPage.php:141
 msgid "Updated"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:173
+#: src/Admin/PreviewPage.php:172
 msgid "horizontal"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:174
+#: src/Admin/PreviewPage.php:173
 msgid "vertical"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:175
-#: src/Admin/PreviewPage.php:187
+#: src/Admin/PreviewPage.php:174
+#: src/Admin/PreviewPage.php:186
 msgid "unknown"
 msgstr ""
 
-#: src/Admin/PreviewPage.php:186
+#: src/Admin/PreviewPage.php:185
 msgid "no texts"
 msgstr ""
 
-#: src/Admin/SourceSection.php:65
-msgid "Departments could not be loaded; the source was not changed."
-msgstr ""
-
-#: src/Admin/SettingsPage.php:85
+#: src/Admin/SettingsPage.php:96
 msgid "Settings saved."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:92
+#: src/Admin/SettingsPage.php:104
+msgid "Invalid source; the saved source was not changed."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:112
 msgid "The URL slug is empty or invalid; the previous URL slug was kept."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:93
+#: src/Admin/SettingsPage.php:113
 msgid "This URL slug is already in use or reserved; the previous URL slug was kept."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:113
+#: src/Admin/SettingsPage.php:133
 msgid "Save a token first."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:126
+#: src/Admin/SettingsPage.php:146
 msgid "Disconnected. The token has been removed."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:135
+#: src/Admin/SettingsPage.php:155
 msgid "Lists refreshed."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:167
+#: src/Admin/SettingsPage.php:187
 #: templates/admin/settings.php:25
 #: templates/admin/settings.php:206
 msgid "Entire company"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:168
+#: src/Admin/SettingsPage.php:188
+#: src/Admin/SourceSection.php:66
+msgid "Departments could not be loaded; the source was not changed."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:189
 msgid "Disconnect? The token will be removed and no new stories will be imported."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:230
-msgid "Invalid source; the saved source was not changed."
-msgstr ""
-
 #. translators: %s: Name or email address of the connected YourStoryz account.
-#: src/Admin/SettingsPage.php:276
+#: src/Admin/SettingsPage.php:320
 #: templates/admin/settings.php:67
 #, php-format
 msgid "Connected as %s"
 msgstr ""
 
 #. translators: %s: Name or email address of the connected YourStoryz account.
-#: src/Admin/SettingsPage.php:276
+#: src/Admin/SettingsPage.php:320
 msgid "Connected."
 msgstr ""
 
-#: src/Admin/SourceSection.php:39
+#: src/Admin/SourceSection.php:42
 msgid "This account does not belong to any company"
 msgstr ""
 
-#: src/Admin/SourceSection.php:55
+#: src/Admin/SourceSection.php:58
 msgid "The saved company is no longer available; choose a new one."
 msgstr ""
 
-#: src/Api/ApiException.php:30
+#: src/Api/ApiException.php:35
 msgid "Invalid token"
 msgstr ""
 
-#: src/Api/ApiException.php:31
+#: src/Api/ApiException.php:36
 msgid "YourStoryz is unreachable"
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: src/Api/ApiException.php:33
+#: src/Api/ApiException.php:38
 #, php-format
 msgid "Error %d"
 msgstr ""
@@ -226,13 +226,7 @@ msgstr ""
 msgid "Shows one story with its video, content and tags."
 msgstr ""
 
-#: blocks/story-page/editor.js:25
-msgid "View"
-msgstr ""
-
 #: src/Frontend/BlockTemplates.php:36
-#: src/Frontend/StoryPage.php:48
-#: blocks/story-page/editor.js:29
 msgid "Story overview"
 msgstr ""
 
@@ -240,49 +234,54 @@ msgstr ""
 msgid "Shows all stories in a grid."
 msgstr ""
 
-#: src/Frontend/StoriesBlock.php:72
+#: src/Frontend/LatestStoriesBlock.php:72
+#: src/Frontend/ReelsBlock.php:71
 msgid "There are no stories yet."
 msgstr ""
 
-#: src/Frontend/StoriesBlock.php:85
+#: src/Frontend/LatestStoriesBlock.php:85
+#: templates/parts/reels.php:25
 msgid "View all stories"
 msgstr ""
 
-#: src/Frontend/StoryBlock.php:43
+#: src/Frontend/SelectedStoryBlock.php:43
 msgid "This story does not exist or is not published."
 msgstr ""
 
-#: src/Frontend/StoryBlock.php:49
+#: src/Frontend/SelectedStoryBlock.php:49
 msgid "This story is password protected."
 msgstr ""
 
 #: src/Frontend/StoryPage.php:48
-#: src/PostType.php:49
-#: blocks/story-page/editor.js:28
-#: blocks/story/editor.js:77
-#: blocks/story/editor.js:119
-msgid "Story"
+msgid "Current story"
 msgstr ""
 
-#: src/Frontend/StoryPage.php:85
-#: src/PostType.php:48
-#: src/PostType.php:58
+#: src/Frontend/StoryPage.php:59
+#: src/PostType.php:74
+#: templates/parts/story-article.php:32
+#: templates/parts/story-related.php:21
+msgid "All stories"
+msgstr ""
+
+#: src/Frontend/StoryPage.php:117
+#: src/PostType.php:65
+#: src/PostType.php:75
 msgid "Stories"
 msgstr ""
 
 #. translators: %d: Number of stories.
-#: src/Frontend/StoryPage.php:86
+#: src/Frontend/StoryPage.php:118
 #, php-format
 msgid "%d story"
 msgid_plural "%d stories"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Frontend/StoryPage.php:94
+#: src/Frontend/StoryPage.php:126
 msgid "Previous"
 msgstr ""
 
-#: src/Frontend/StoryPage.php:95
+#: src/Frontend/StoryPage.php:127
 msgid "Next"
 msgstr ""
 
@@ -291,67 +290,66 @@ msgstr ""
 msgid "Story video"
 msgstr ""
 
-#: src/Frontend/VideoRenderer.php:51
+#: src/Frontend/VideoRenderer.php:54
 msgid "Play video"
 msgstr ""
 
 #. translators: 1: Story ID, 2: Error message.
-#: src/Import/Importer.php:60
+#: src/Import/Importer.php:96
 #, php-format
 msgid "Story %1$d: %2$s"
 msgstr ""
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:87
-#: src/Import/Importer.php:103
+#: src/Import/Importer.php:150
+#: src/Import/Importer.php:166
 #, php-format
 msgid "Story %1$d (%2$s): %3$s"
 msgstr ""
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:98
+#: src/Import/Importer.php:161
 #, php-format
 msgid "Story %1$d (%2$s): tags not saved: %3$s"
 msgstr ""
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:164
+#: src/Import/Importer.php:188
 #, php-format
 msgid "Story %1$d (%2$s): thumbnail not downloaded: %3$s"
 msgstr ""
 
-#: src/PostType.php:50
+#: src/PostType.php:66
+#: blocks/selected-story/editor.js:77
+msgid "Story"
+msgstr ""
+
+#: src/PostType.php:67
 msgid "Add new story"
 msgstr ""
 
-#: src/PostType.php:51
+#: src/PostType.php:68
 msgid "Edit story"
 msgstr ""
 
-#: src/PostType.php:52
+#: src/PostType.php:69
 msgid "New story"
 msgstr ""
 
-#: src/PostType.php:53
+#: src/PostType.php:70
 msgid "View story"
 msgstr ""
 
-#: src/PostType.php:54
+#: src/PostType.php:71
 msgid "Search stories"
 msgstr ""
 
-#: src/PostType.php:55
+#: src/PostType.php:72
 msgid "No stories found"
 msgstr ""
 
-#: src/PostType.php:56
+#: src/PostType.php:73
 msgid "No stories found in Trash"
-msgstr ""
-
-#: src/PostType.php:57
-#: templates/parts/story-article.php:32
-#: templates/parts/story-related.php:21
-msgid "All stories"
 msgstr ""
 
 #: src/Settings.php:94
@@ -370,18 +368,18 @@ msgstr ""
 msgid "Weekly"
 msgstr ""
 
-#: src/Upgrade/Upgrader.php:131
+#: src/Upgrade/Upgrader.php:149
 msgid "YourStoryz settings page"
 msgstr ""
 
 #. translators: %s: Link to the YourStoryz settings page.
-#: src/Upgrade/Upgrader.php:136
+#: src/Upgrade/Upgrader.php:154
 #, php-format
 msgid "YourStoryz could not carry over all settings from the previous version. Please check the %s."
 msgstr ""
 
 #. translators: %s: Link to the YourStoryz settings page.
-#: src/Upgrade/Upgrader.php:137
+#: src/Upgrade/Upgrader.php:155
 #, php-format
 msgid "YourStoryz could not carry over your previous company or department choice. Choose a source on the %s to continue importing."
 msgstr ""
@@ -669,23 +667,23 @@ msgstr ""
 msgid "URL slug"
 msgstr ""
 
-#: templates/admin/settings.php:288
+#: templates/admin/settings.php:290
 msgid "Stories are at"
 msgstr ""
 
-#: templates/admin/settings.php:290
+#: templates/admin/settings.php:292
 msgid "Links to the old slug stop working after a change."
 msgstr ""
 
-#: templates/admin/settings.php:298
+#: templates/admin/settings.php:300
 msgid "Unsaved changes"
 msgstr ""
 
-#: templates/admin/settings.php:299
+#: templates/admin/settings.php:301
 msgid "Cancel"
 msgstr ""
 
-#: templates/admin/settings.php:300
+#: templates/admin/settings.php:302
 msgid "Save changes"
 msgstr ""
 
@@ -699,6 +697,54 @@ msgstr ""
 
 #: templates/parts/pagination.php:13
 msgid "Pagination"
+msgstr ""
+
+#: templates/parts/reels.php:16
+msgid "Filter by tag"
+msgstr ""
+
+#: templates/parts/reels.php:17
+msgid "All"
+msgstr ""
+
+#: templates/parts/reels.php:28
+msgid "Previous reels"
+msgstr ""
+
+#: templates/parts/reels.php:31
+msgid "Next reels"
+msgstr ""
+
+#: templates/parts/reels.php:47
+msgid "Close"
+msgstr ""
+
+#: templates/parts/reels.php:50
+msgid "Previous reel"
+msgstr ""
+
+#: templates/parts/reels.php:58
+msgid "Turn sound on"
+msgstr ""
+
+#: templates/parts/reels.php:58
+msgid "Turn sound off"
+msgstr ""
+
+#: templates/parts/reels.php:69
+msgid "Read the story"
+msgstr ""
+
+#: templates/parts/reels.php:70
+msgid "Swipe for the next reel"
+msgstr ""
+
+#: templates/parts/reels.php:71
+msgid "Use the arrow keys to browse and Escape to close"
+msgstr ""
+
+#: templates/parts/reels.php:73
+msgid "Next reel"
 msgstr ""
 
 #: templates/parts/story-archive.php:14
@@ -729,156 +775,105 @@ msgstr ""
 msgid "YourStoryz is missing its dependencies; run composer install."
 msgstr ""
 
-#: blocks/stories/editor.js:37
+#: blocks/latest-stories/editor.js:77
+#: blocks/reels/editor.js:77
 msgid "All tags"
 msgstr ""
 
-#: blocks/stories/editor.js:53
-msgid "Number of stories"
-msgstr ""
-
-#: blocks/stories/editor.js:62
-msgid "Columns"
-msgstr ""
-
-#: blocks/stories/editor.js:71
+#: blocks/latest-stories/editor.js:80
+#: blocks/reels/editor.js:80
 msgid "Tag"
 msgstr ""
 
-#: blocks/stories/editor.js:79
+#: blocks/latest-stories/editor.js:105
+msgid "Number of stories"
+msgstr ""
+
+#: blocks/latest-stories/editor.js:114
+msgid "Columns"
+msgstr ""
+
+#: blocks/latest-stories/editor.js:129
+#: blocks/reels/editor.js:141
 msgid "Show link to all stories"
 msgstr ""
 
-#: blocks/story/editor.js:120
-msgid "Choose a story"
-msgstr ""
-
-#: blocks/stories/block.json
-msgctxt "block title"
-msgid "Stories overview"
-msgstr ""
-
-#: blocks/stories/block.json
-msgctxt "block description"
-msgid "Shows a grid of the latest stories."
-msgstr ""
-
-#: blocks/story-page/block.json
-msgctxt "block title"
-msgid "Story page"
-msgstr ""
-
-#: blocks/story-page/block.json
-msgctxt "block description"
-msgid "Shows the current story or the story overview in the plugin's templates."
-msgstr ""
-
-#: blocks/story/block.json
-msgctxt "block title"
-msgid "Story"
-msgstr ""
-
-#: blocks/story/block.json
-msgctxt "block description"
-msgid "Shows one chosen story with its video, title and content."
-msgstr ""
-
-#: blocks/video/block.json
-msgctxt "block title"
-msgid "Story video"
-msgstr ""
-
-#: blocks/video/block.json
-msgctxt "block description"
-msgid "Shows the video of the current story."
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "All"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Filter by tag"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Previous reels"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Next reels"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Close"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Previous reel"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Next reel"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Turn sound on"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Turn sound off"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Read the story"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Swipe for the next reel"
-msgstr ""
-
-#: templates/parts/reels.php
-msgid "Use the arrow keys to browse and Escape to close"
-msgstr ""
-
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:116
 msgid "Content"
 msgstr ""
 
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:118
 msgid "Number of reels"
 msgstr ""
 
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:135
 msgid "Show tag filter"
 msgstr ""
 
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:136
 msgid "Buttons above the row to filter by topic."
 msgstr ""
 
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:146
 msgid "Playback"
 msgstr ""
 
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:150
 msgid "Silent preview"
 msgstr ""
 
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:151
 msgid "Plays on hover, or on mobile when the reel is in view. Off with reduced motion."
 msgstr ""
 
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:156
 msgid "Open in player"
 msgstr ""
 
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:157
 msgid "Off: a click goes straight to the story page."
 msgstr ""
 
-#: blocks/reels/editor.js
+#: blocks/reels/editor.js:171
 msgid "Server-side render in the editor; the player opens only on the frontend."
+msgstr ""
+
+#: blocks/selected-story/editor.js:119
+msgid "Selected story"
+msgstr ""
+
+#: blocks/selected-story/editor.js:120
+msgid "Choose a story"
+msgstr ""
+
+#: blocks/all-stories/block.json
+msgctxt "block title"
+msgid "All stories"
+msgstr ""
+
+#: blocks/all-stories/block.json
+msgctxt "block description"
+msgid "Shows all stories with a featured story and page links. For the Story overview template."
+msgstr ""
+
+#: blocks/current-story/block.json
+msgctxt "block title"
+msgid "Current story"
+msgstr ""
+
+#: blocks/current-story/block.json
+msgctxt "block description"
+msgid "Shows the story of the current page, with related stories below it. For the Single story template."
+msgstr ""
+
+#: blocks/latest-stories/block.json
+msgctxt "block title"
+msgid "Latest stories"
+msgstr ""
+
+#: blocks/latest-stories/block.json
+msgctxt "block description"
+msgid "Shows the newest stories in a grid, optionally for one tag."
 msgstr ""
 
 #: blocks/reels/block.json
@@ -899,4 +894,24 @@ msgstr ""
 #: blocks/reels/block.json
 msgctxt "block style label"
 msgid "Stage"
+msgstr ""
+
+#: blocks/selected-story/block.json
+msgctxt "block title"
+msgid "Selected story"
+msgstr ""
+
+#: blocks/selected-story/block.json
+msgctxt "block description"
+msgid "Shows one story you choose, with its video, title and text."
+msgstr ""
+
+#: blocks/video/block.json
+msgctxt "block title"
+msgid "Story video"
+msgstr ""
+
+#: blocks/video/block.json
+msgctxt "block description"
+msgid "Shows the video of the current story, in a story template or a Query Loop of stories."
 msgstr ""

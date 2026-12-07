@@ -51,7 +51,7 @@ final class Shortcodes
             ) ?? true;
         }
 
-        return $this->renderBlock('yourstoryz/stories', $blockAttributes);
+        return $this->renderBlock('yourstoryz/latest-stories', $blockAttributes);
     }
 
     /**
@@ -66,7 +66,7 @@ final class Shortcodes
             return '';
         }
 
-        return $this->renderBlock('yourstoryz/story', ['storyId' => $storyId]);
+        return $this->renderBlock('yourstoryz/selected-story', ['storyId' => $storyId]);
     }
 
     /**

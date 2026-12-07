@@ -10,8 +10,9 @@ use YourStoryz\PostType;
 use YourStoryz\StoryMeta;
 
 /**
- * Renders the single story page and the story overview. Classic themes call it from the PHP templates,
- * block themes through the yourstoryz/story-page block in the plugin's block templates, so both get the same markup.
+ * Renders the single story page and the story overview. Classic themes call it from the PHP templates, block themes
+ * through the yourstoryz/current-story and yourstoryz/all-stories blocks in the plugin's block templates, so both get
+ * the same markup.
  */
 final class StoryPage
 {
@@ -27,36 +28,38 @@ final class StoryPage
 
     public function register(): void
     {
-        add_action('init', [$this, 'registerBlock']);
+        add_action('init', [$this, 'registerBlocks']);
     }
 
-    public function registerBlock(): void
+    public function registerBlocks(): void
     {
-        register_block_type($this->directory.'blocks/story-page', [
-            'render_callback' => [$this, 'render'],
+        register_block_type($this->directory.'blocks/current-story', [
+            'render_callback' => [$this, 'renderCurrentStory'],
+        ]);
+
+        register_block_type($this->directory.'blocks/all-stories', [
+            'render_callback' => [$this, 'renderAllStories'],
         ]);
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    public function render(array $attributes = []): string
+    public function renderCurrentStory(): string
     {
-        $archive = ($attributes['view'] ?? 'single') === 'archive';
-
         if ($this->isEditing()) {
-            return '<div style="padding:2rem;border:2px dashed currentColor;text-align:center">'
-                .esc_html($archive ? __('Story overview', 'yourstoryz') : __('Story', 'yourstoryz'))
-                .'</div>';
-        }
-
-        if ($archive) {
-            return $this->archive();
+            return $this->placeholder(__('Current story', 'yourstoryz'));
         }
 
         $story = get_queried_object();
 
         return $story instanceof WP_Post ? $this->single($story) : '';
+    }
+
+    public function renderAllStories(): string
+    {
+        if ($this->isEditing()) {
+            return $this->placeholder(__('All stories', 'yourstoryz'));
+        }
+
+        return $this->archive();
     }
 
     public function single(WP_Post $story): string
@@ -129,7 +132,7 @@ final class StoryPage
     }
 
     /**
-     * One story as an article; the story block uses this too, with a level-2 heading and no back link.
+     * One story as an article; the selected story block uses this too, with a level-2 heading and no back link.
      */
     public function article(WP_Post $story, int $headingLevel, string $backUrl = ''): string
     {
@@ -159,6 +162,11 @@ final class StoryPage
         ]);
 
         return (string) ob_get_clean();
+    }
+
+    private function placeholder(string $title): string
+    {
+        return '<div style="padding:2rem;border:2px dashed currentColor;text-align:center">'.esc_html($title).'</div>';
     }
 
     private function wrap(string $html): string

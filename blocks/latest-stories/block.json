@@ -1,11 +1,11 @@
 {
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
-  "name": "yourstoryz/stories",
-  "title": "Stories overview",
-  "category": "widgets",
+  "name": "yourstoryz/latest-stories",
+  "title": "Latest stories",
+  "category": "yourstoryz",
   "icon": "grid-view",
-  "description": "Shows a grid of the latest stories.",
+  "description": "Shows the newest stories in a grid, optionally for one tag.",
   "textdomain": "yourstoryz",
   "attributes": {
     "count": {

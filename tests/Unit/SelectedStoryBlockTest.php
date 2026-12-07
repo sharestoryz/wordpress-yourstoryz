@@ -3,14 +3,14 @@
 use Brain\Monkey\Actions;
 use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
-use YourStoryz\Frontend\StoryBlock;
+use YourStoryz\Frontend\SelectedStoryBlock;
 use YourStoryz\Frontend\TemplateLoader;
 
-function yourstoryzStoryBlock(bool $editing = false): StoryBlock
+function yourstoryzSelectedStoryBlock(bool $editing = false): SelectedStoryBlock
 {
     $directory = dirname(__DIR__, 2).'/';
 
-    return new StoryBlock(new TemplateLoader($directory), $directory, $editing);
+    return new SelectedStoryBlock(new TemplateLoader($directory), $directory, $editing);
 }
 
 function yourstoryzStoryPost(int $id, array $fields = []): WP_Post
@@ -48,7 +48,7 @@ beforeEach(function () {
     Functions\when('setup_postdata')->alias(function (WP_Post $post): void {
         $GLOBALS['yourstoryz_story_calls'][] = $post->ID;
     });
-    Functions\when('get_block_wrapper_attributes')->justReturn('class="wp-block-yourstoryz-story"');
+    Functions\when('get_block_wrapper_attributes')->justReturn('class="wp-block-yourstoryz-selected-story"');
     Functions\when('load_template')->alias(function (string $file, bool $once, array $args): void {
         require $file;
     });
@@ -57,7 +57,7 @@ beforeEach(function () {
 it('hooks the block registration on init', function () {
     Actions\expectAdded('init')->once();
 
-    yourstoryzStoryBlock()->register();
+    yourstoryzSelectedStoryBlock()->register();
 
     $this->addToAssertionCount(1);
 });
@@ -65,29 +65,29 @@ it('hooks the block registration on init', function () {
 it('registers the block from its directory with a render callback', function () {
     $registrations = yourstoryzCaptureBlockRegistrations();
 
-    yourstoryzStoryBlock()->registerBlock();
+    yourstoryzSelectedStoryBlock()->registerBlock();
 
     expect($registrations)->toHaveCount(1)
-        ->and($registrations[0][0])->toEndWith('/blocks/story')
+        ->and($registrations[0][0])->toEndWith('/blocks/selected-story')
         ->and($registrations[0][1])->toBe(['render_callback']);
 });
 
 it('renders the video, title and content of a published story', function () {
-    $html = yourstoryzStoryBlock()->render(['storyId' => 12]);
+    $html = yourstoryzSelectedStoryBlock()->render(['storyId' => 12]);
 
-    expect($html)->toStartWith('<div class="wp-block-yourstoryz-story"><article class="ys-story')
+    expect($html)->toStartWith('<div class="wp-block-yourstoryz-selected-story"><article class="ys-story')
         ->toContain('>Story 12</h2>')
         ->toContain('<video ')
         ->toContain('<p>Inhoud 12</p>');
 });
 
 it('enqueues the stylesheet only when a story is output', function () {
-    yourstoryzStoryBlock()->render(['storyId' => 12]);
+    yourstoryzSelectedStoryBlock()->render(['storyId' => 12]);
 
     expect(array_values(array_unique($GLOBALS['yourstoryz_styles'])))->toBe(['yourstoryz-frontend']);
 
     $GLOBALS['yourstoryz_styles'] = [];
-    yourstoryzStoryBlock()->render(['storyId' => 999]);
+    yourstoryzSelectedStoryBlock()->render(['storyId' => 999]);
 
     expect($GLOBALS['yourstoryz_styles'])->toBe([]);
 });
@@ -95,50 +95,50 @@ it('enqueues the stylesheet only when a story is output', function () {
 it('renders nothing for a password protected story', function () {
     $GLOBALS['yourstoryz_posts'][12] = yourstoryzStoryPost(12, ['post_password' => 'geheim']);
 
-    expect(yourstoryzStoryBlock()->render(['storyId' => 12]))->toBe('')
+    expect(yourstoryzSelectedStoryBlock()->render(['storyId' => 12]))->toBe('')
         ->and($GLOBALS['yourstoryz_styles'])->toBe([]);
 });
 
 it('shows a notice in the editor for a password protected story', function () {
     $GLOBALS['yourstoryz_posts'][12] = yourstoryzStoryPost(12, ['post_password' => 'geheim']);
 
-    expect(yourstoryzStoryBlock(true)->render(['storyId' => 12]))
-        ->toBe('<div class="wp-block-yourstoryz-story"><p>This story is password protected.</p></div>')
+    expect(yourstoryzSelectedStoryBlock(true)->render(['storyId' => 12]))
+        ->toBe('<div class="wp-block-yourstoryz-selected-story"><p>This story is password protected.</p></div>')
         ->not->toContain('Inhoud 12');
 });
 
 it('renders nothing for a draft story', function () {
     $GLOBALS['yourstoryz_posts'][12] = yourstoryzStoryPost(12, ['post_status' => 'draft']);
 
-    expect(yourstoryzStoryBlock()->render(['storyId' => 12]))->toBe('');
+    expect(yourstoryzSelectedStoryBlock()->render(['storyId' => 12]))->toBe('');
 });
 
 it('renders nothing for an unknown id', function () {
-    expect(yourstoryzStoryBlock()->render(['storyId' => 999]))->toBe('')
-        ->and(yourstoryzStoryBlock()->render())->toBe('');
+    expect(yourstoryzSelectedStoryBlock()->render(['storyId' => 999]))->toBe('')
+        ->and(yourstoryzSelectedStoryBlock()->render())->toBe('');
 });
 
 it('renders nothing for another post type', function () {
     $GLOBALS['yourstoryz_posts'][12] = yourstoryzStoryPost(12, ['post_type' => 'page']);
 
-    expect(yourstoryzStoryBlock()->render(['storyId' => 12]))->toBe('');
+    expect(yourstoryzSelectedStoryBlock()->render(['storyId' => 12]))->toBe('');
 });
 
 it('escapes the title', function () {
     $GLOBALS['yourstoryz_posts'][12] = yourstoryzStoryPost(12, ['post_title' => '<script>alert(1)</script>']);
 
-    expect(yourstoryzStoryBlock()->render(['storyId' => 12]))
+    expect(yourstoryzSelectedStoryBlock()->render(['storyId' => 12]))
         ->toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
         ->not->toContain('<script>');
 });
 
 it('shows a notice in the editor for an invalid story', function () {
-    expect(yourstoryzStoryBlock(true)->render(['storyId' => 999]))
-        ->toBe('<div class="wp-block-yourstoryz-story"><p>This story does not exist or is not published.</p></div>');
+    expect(yourstoryzSelectedStoryBlock(true)->render(['storyId' => 999]))
+        ->toBe('<div class="wp-block-yourstoryz-selected-story"><p>This story does not exist or is not published.</p></div>');
 });
 
 it('does not render a story inside its own content', function () {
-    $block = yourstoryzStoryBlock();
+    $block = yourstoryzSelectedStoryBlock();
     Filters\expectApplied('the_content')->twice()->andReturnUsing(function (string $content) use ($block): string {
         return $content.$block->render(['storyId' => 12]);
     });
@@ -152,13 +152,13 @@ it('does not render a story inside its own content', function () {
 it('renders nothing for a story embedded on its own page', function () {
     yourstoryzWpState(['post_id' => 12]);
 
-    expect(yourstoryzStoryBlock()->render(['storyId' => 12]))->toBe('');
+    expect(yourstoryzSelectedStoryBlock()->render(['storyId' => 12]))->toBe('');
 });
 
 it('sets up the story as the current post while filtering its content', function () {
     $GLOBALS['post'] = yourstoryzStoryPost(5);
 
-    yourstoryzStoryBlock()->render(['storyId' => 12]);
+    yourstoryzSelectedStoryBlock()->render(['storyId' => 12]);
 
     expect($GLOBALS['yourstoryz_story_calls'])->toBe([12, 5])
         ->and($GLOBALS['post']->ID)->toBe(5);

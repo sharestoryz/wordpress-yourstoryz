@@ -18,15 +18,19 @@ The YourStoryz plugin connects your WordPress site to your YourStoryz account.
 * Preview page that lists the video stories of the selected source (read-only).
 * Import: stories are imported as posts of the `yourstoryz_story` post type, on a schedule via WP-Cron (switch it on or off and pick hourly, twice daily, daily or weekly) or on demand with the "Import now" button. Choose whether imported stories become drafts or are published immediately.
 * Stories are shown at `/stories/` (archive) and `/stories/your-story/` (single), with tags and the video embedded.
-* Works with classic and block themes. Classic themes can override the templates by copying them to `{theme}/yourstoryz/single-story.php`, `{theme}/yourstoryz/archive-story.php` and `{theme}/yourstoryz/parts/<name>.php`. Block themes (WordPress 6.7+) can edit the story templates in the site editor and use the YourStoryz video and story page blocks.
+* Works with classic and block themes. Classic themes can override the templates by copying them to `{theme}/yourstoryz/single-story.php`, `{theme}/yourstoryz/archive-story.php` and `{theme}/yourstoryz/parts/<name>.php`. Block themes (WordPress 6.7+) can edit the story templates in the site editor with the Current story, All stories and Story video blocks.
 
 = Blocks and shortcodes =
-* Block "Stories overview" (`yourstoryz/stories`): a grid of the newest stories. Settings: number of stories (1-24), columns (1-4), an optional tag and a link to all stories.
+All blocks are in the YourStoryz category of the block inserter.
+
+* Block "Latest stories" (`yourstoryz/latest-stories`): the newest stories in a grid. Settings: number of stories (1-24), columns (1-4), an optional tag and a link to all stories.
 * Block "Reels" (`yourstoryz/reels`): portrait stories in a swipeable row; a click opens them in a player. Settings: number of reels (3-20), an optional tag, tag filter buttons, a link to all stories, a muted preview and whether a click opens the player or the story page. Two styles, Standard and Stage, and wide or full width.
-* Block "Story" (`yourstoryz/story`): one chosen story with video, title and content.
-* Block "Story video" (`yourstoryz/video`): the video of the current story.
-* Shortcode `[yourstoryz_stories count="6" columns="3" tag="" archive_link="1"]`: same output as the "Stories overview" block. `tag` is a tag slug; `archive_link` accepts 1, 0, true, false, yes or no.
-* Shortcode `[yourstoryz_story id="123"]`: same output as the "Story" block. `id` is the post ID of a published story.
+* Block "Selected story" (`yourstoryz/selected-story`): one story you choose, with video, title and text.
+* Block "Current story" (`yourstoryz/current-story`): the story of the current page with related stories below it. Used in the "Single story" template.
+* Block "All stories" (`yourstoryz/all-stories`): all stories with a featured story and page links. Used in the "Story overview" template.
+* Block "Story video" (`yourstoryz/video`): the video of the current story, in a story template or a Query Loop of stories.
+* Shortcode `[yourstoryz_stories count="6" columns="3" tag="" archive_link="1"]`: same output as the "Latest stories" block. `tag` is a tag slug; `archive_link` accepts 1, 0, true, false, yes or no.
+* Shortcode `[yourstoryz_story id="123"]`: same output as the "Selected story" block. `id` is the post ID of a published story.
 
 Existing posts are never overwritten by the import, and stories you permanently delete are not imported again.
 

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "yourstoryz/all-stories",
+  "title": "All stories",
+  "category": "yourstoryz",
+  "icon": "grid-view",
+  "description": "Shows all stories with a featured story and page links. For the Story overview template.",
+  "textdomain": "yourstoryz",
+  "supports": {
+    "html": false
+  },
+  "editorScript": "file:./editor.js"
+}

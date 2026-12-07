@@ -39,8 +39,8 @@ it('registers both templates on a block theme with support', function () {
         'yourstoryz//single-yourstoryz_story',
         'yourstoryz//archive-yourstoryz_story',
     ]);
-    expect($GLOBALS['yourstoryz_wp']['registered']['yourstoryz//single-yourstoryz_story']['content'])->toContain('wp:yourstoryz/story-page {"view":"single"}');
-    expect($GLOBALS['yourstoryz_wp']['registered']['yourstoryz//archive-yourstoryz_story']['content'])->toContain('wp:yourstoryz/story-page {"view":"archive"}');
+    expect($GLOBALS['yourstoryz_wp']['registered']['yourstoryz//single-yourstoryz_story']['content'])->toContain('wp:yourstoryz/current-story /');
+    expect($GLOBALS['yourstoryz_wp']['registered']['yourstoryz//archive-yourstoryz_story']['content'])->toContain('wp:yourstoryz/all-stories /');
 });
 
 it('does not register templates on a classic theme', function () {

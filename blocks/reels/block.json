@@ -3,7 +3,7 @@
   "apiVersion": 3,
   "name": "yourstoryz/reels",
   "title": "Reels",
-  "category": "widgets",
+  "category": "yourstoryz",
   "icon": "columns",
   "description": "Shows portrait stories as a swipeable row with a player.",
   "textdomain": "yourstoryz",

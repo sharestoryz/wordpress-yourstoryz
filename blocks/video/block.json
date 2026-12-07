@@ -3,9 +3,9 @@
   "apiVersion": 3,
   "name": "yourstoryz/video",
   "title": "Story video",
-  "category": "media",
+  "category": "yourstoryz",
   "icon": "video-alt3",
-  "description": "Shows the video of the current story.",
+  "description": "Shows the video of the current story, in a story template or a Query Loop of stories.",
   "textdomain": "yourstoryz",
   "usesContext": ["postId"],
   "supports": {

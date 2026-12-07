@@ -5,7 +5,7 @@
 @source "../../src/Frontend";
 @source "../../blocks";
 
-:where(.yourstoryz, .wp-block-yourstoryz-stories, .wp-block-yourstoryz-story, .wp-block-yourstoryz-video, .wp-block-yourstoryz-reels) {
+:where(.yourstoryz, .wp-block-yourstoryz-latest-stories, .wp-block-yourstoryz-selected-story, .wp-block-yourstoryz-video, .wp-block-yourstoryz-reels) {
     --ys-accent: #171e77;
     --ys-accent-2: #3e7eff;
     --ys-stage: #0e1233;
