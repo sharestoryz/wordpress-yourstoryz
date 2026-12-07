@@ -61,13 +61,13 @@ it('loads the bundled translations from the languages folder', function () {
 
 it('points only the editor scripts of its own blocks to the bundled JSON translations', function () {
     WP_Block_Type_Registry::$registered = [
-        'yourstoryz/stories' => new WP_Block_Type('yourstoryz/stories', ['yourstoryz-stories-editor-script']),
+        'yourstoryz/latest-stories' => new WP_Block_Type('yourstoryz/latest-stories', ['yourstoryz-latest-stories-editor-script']),
         'yourstoryz/video' => new WP_Block_Type('yourstoryz/video'),
         'core/paragraph' => new WP_Block_Type('core/paragraph', ['wp-block-paragraph-editor']),
     ];
     Functions\expect('wp_set_script_translations')
         ->once()
-        ->with('yourstoryz-stories-editor-script', 'yourstoryz', '/plugins/yourstoryz/languages');
+        ->with('yourstoryz-latest-stories-editor-script', 'yourstoryz', '/plugins/yourstoryz/languages');
 
     yourstoryzTranslations()->setScriptTranslations();
 });

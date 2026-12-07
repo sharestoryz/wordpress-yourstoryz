@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "yourstoryz/current-story",
+  "title": "Current story",
+  "category": "yourstoryz",
+  "icon": "format-video",
+  "description": "Shows the story of the current page, with related stories below it. For the Single story template.",
+  "textdomain": "yourstoryz",
+  "supports": {
+    "html": false
+  },
+  "editorScript": "file:./editor.js"
+}

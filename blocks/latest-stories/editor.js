@@ -8,16 +8,16 @@
 	var useBlockProps = wp.blockEditor.useBlockProps;
 	var InspectorControls = wp.blockEditor.InspectorControls;
 	var PanelBody = wp.components.PanelBody;
-	var Placeholder = wp.components.Placeholder;
+	var RangeControl = wp.components.RangeControl;
 	var ComboboxControl = wp.components.ComboboxControl;
+	var ToggleControl = wp.components.ToggleControl;
 	var ServerSideRender = wp.serverSideRender;
-	var REST_BASE = '/wp/v2/yourstoryz_story';
 
-	function toOption( story ) {
-		return { value: story.id, label: decodeEntities( story.title.rendered ) };
+	function toOption( tag ) {
+		return { value: tag.slug, label: decodeEntities( tag.name ) };
 	}
 
-	function StoryPicker( props ) {
+	function TagPicker( props ) {
 		var searchState = useState( '' );
 		var search = searchState[ 0 ];
 		var setSearch = searchState[ 1 ];
@@ -32,13 +32,12 @@
 			var timer = setTimeout( function () {
 				wp.apiFetch( {
 					path:
-						REST_BASE +
-						'?search=' +
+						'/wp/v2/tags?search=' +
 						encodeURIComponent( search ) +
-						'&per_page=20&_fields=id,title&status=publish',
+						'&per_page=20&_fields=id,slug,name',
 				} )
-					.then( function ( stories ) {
-						setResults( stories.map( toOption ) );
+					.then( function ( tags ) {
+						setResults( tags.map( toOption ) );
 					} )
 					.catch( function () {
 						setResults( [] );
@@ -56,9 +55,11 @@
 				return;
 			}
 
-			wp.apiFetch( { path: REST_BASE + '/' + props.value + '?_fields=id,title' } )
-				.then( function ( story ) {
-					setCurrent( toOption( story ) );
+			wp.apiFetch( {
+				path: '/wp/v2/tags?slug=' + encodeURIComponent( props.value ) + '&_fields=id,slug,name',
+			} )
+				.then( function ( tags ) {
+					setCurrent( tags.length ? toOption( tags[ 0 ] ) : null );
 				} )
 				.catch( function () {
 					setCurrent( null );
@@ -73,24 +74,23 @@
 			options = [ current ].concat( options );
 		}
 
+		options.unshift( { value: '', label: __( 'All tags', 'yourstoryz' ) } );
+
 		return el( ComboboxControl, {
-			label: __( 'Story', 'yourstoryz' ),
-			value: props.value || null,
+			label: __( 'Tag', 'yourstoryz' ),
+			value: props.value,
 			options: options,
 			onFilterValueChange: setSearch,
 			onChange: function ( value ) {
-				props.onChange( value ? parseInt( value, 10 ) : 0 );
+				props.onChange( value || '' );
 			},
 		} );
 	}
 
-	wp.blocks.registerBlockType( 'yourstoryz/story', {
+	wp.blocks.registerBlockType( 'yourstoryz/latest-stories', {
 		edit: function ( props ) {
-			var storyId = props.attributes.storyId;
-
-			function setStoryId( value ) {
-				props.setAttributes( { storyId: value } );
-			}
+			var attributes = props.attributes;
+			var setAttributes = props.setAttributes;
 
 			return el(
 				Fragment,
@@ -101,26 +101,46 @@
 					el(
 						PanelBody,
 						{ title: __( 'Settings', 'yourstoryz' ) },
-						el( StoryPicker, { value: storyId, onChange: setStoryId } )
+						el( RangeControl, {
+							label: __( 'Number of stories', 'yourstoryz' ),
+							value: attributes.count,
+							min: 1,
+							max: 24,
+							onChange: function ( value ) {
+								setAttributes( { count: value } );
+							},
+						} ),
+						el( RangeControl, {
+							label: __( 'Columns', 'yourstoryz' ),
+							value: attributes.columns,
+							min: 1,
+							max: 4,
+							onChange: function ( value ) {
+								setAttributes( { columns: value } );
+							},
+						} ),
+						el( TagPicker, {
+							value: attributes.tag,
+							onChange: function ( value ) {
+								setAttributes( { tag: value } );
+							},
+						} ),
+						el( ToggleControl, {
+							label: __( 'Show link to all stories', 'yourstoryz' ),
+							checked: attributes.showArchiveLink,
+							onChange: function ( value ) {
+								setAttributes( { showArchiveLink: value } );
+							},
+						} )
 					)
 				),
 				el(
 					'div',
 					useBlockProps(),
-					storyId
-						? el( ServerSideRender, {
-								block: 'yourstoryz/story',
-								attributes: props.attributes,
-						  } )
-						: el(
-								Placeholder,
-								{
-									icon: 'format-video',
-									label: __( 'Story', 'yourstoryz' ),
-									instructions: __( 'Choose a story', 'yourstoryz' ),
-								},
-								el( StoryPicker, { value: storyId, onChange: setStoryId } )
-						  )
+					el( ServerSideRender, {
+						block: 'yourstoryz/latest-stories',
+						attributes: attributes,
+					} )
 				)
 			);
 		},

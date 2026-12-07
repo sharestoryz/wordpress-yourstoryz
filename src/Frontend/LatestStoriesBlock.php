@@ -7,7 +7,7 @@ namespace YourStoryz\Frontend;
 use WP_Query;
 use YourStoryz\PostType;
 
-final class StoriesBlock
+final class LatestStoriesBlock
 {
     private const DEFAULT_COUNT = 6;
 
@@ -36,7 +36,7 @@ final class StoriesBlock
 
     public function registerBlock(): void
     {
-        register_block_type($this->directory.'blocks/stories', [
+        register_block_type($this->directory.'blocks/latest-stories', [
             'render_callback' => [$this, 'render'],
         ]);
     }

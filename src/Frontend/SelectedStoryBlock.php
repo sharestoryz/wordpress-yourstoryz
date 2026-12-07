@@ -7,7 +7,7 @@ namespace YourStoryz\Frontend;
 use WP_Post;
 use YourStoryz\PostType;
 
-final class StoryBlock
+final class SelectedStoryBlock
 {
     /** @var list<int> */
     private static array $rendering = [];
@@ -25,7 +25,7 @@ final class StoryBlock
 
     public function registerBlock(): void
     {
-        register_block_type($this->directory.'blocks/story', [
+        register_block_type($this->directory.'blocks/selected-story', [
             'render_callback' => [$this, 'render'],
         ]);
     }

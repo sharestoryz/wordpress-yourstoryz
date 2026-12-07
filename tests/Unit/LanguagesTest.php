@@ -117,7 +117,7 @@ it('translates every string with the same placeholders', function (string $local
         ->and(array_keys($translations))->toEqualCanonicalizing(array_keys($template));
 })->with(['nl_NL', 'de_DE', 'fr_FR']);
 
-it('ships compiled translations for PHP and the block editor scripts', function (string $locale) {
+it('ships compiled translations for PHP and the block editor scripts with strings', function (string $locale) {
     $moFile = YOURSTORYZ_TEST_ROOT."/languages/yourstoryz-{$locale}.mo";
     $poEntries = yourstoryzPoEntries(YOURSTORYZ_TEST_ROOT."/languages/yourstoryz-{$locale}.po");
 
@@ -125,6 +125,10 @@ it('ships compiled translations for PHP and the block editor scripts', function 
         ->and(unpack('V', file_get_contents($moFile), 8)[1])->toBe(count($poEntries) + 1);
 
     foreach (glob(YOURSTORYZ_TEST_ROOT.'/blocks/*/editor.js') as $script) {
+        if (! str_contains(file_get_contents($script), '__(')) {
+            continue;
+        }
+
         $relativePath = substr(realpath($script), strlen(realpath(YOURSTORYZ_TEST_ROOT)) + 1);
 
         expect(YOURSTORYZ_TEST_ROOT."/languages/yourstoryz-{$locale}-".md5($relativePath).'.json')->toBeFile();

@@ -86,27 +86,30 @@ beforeEach(function () {
     Functions\when('get_the_password_form')->justReturn('<form class="post-password-form"></form>');
 });
 
-it('registers the template block from its directory', function () {
+it('registers the current story and all stories blocks from their directories', function () {
     Actions\expectAdded('init')->once();
     $registrations = yourstoryzCaptureBlockRegistrations();
 
     yourstoryzStoryPage()->register();
-    yourstoryzStoryPage()->registerBlock();
+    yourstoryzStoryPage()->registerBlocks();
 
-    expect($registrations[0][0])->toEndWith('/blocks/story-page')
-        ->and($registrations[0][1])->toBe(['render_callback']);
+    expect($registrations)->toHaveCount(2)
+        ->and($registrations[0][0])->toEndWith('/blocks/current-story')
+        ->and($registrations[0][1])->toBe(['render_callback'])
+        ->and($registrations[1][0])->toEndWith('/blocks/all-stories')
+        ->and($registrations[1][1])->toBe(['render_callback']);
 });
 
-it('shows a placeholder in the editor instead of querying', function () {
-    expect(yourstoryzStoryPage(true)->render(['view' => 'archive']))->toContain('Story overview')
-        ->and(yourstoryzStoryPage(true)->render())->toContain('Story');
+it('shows a placeholder with the block title in the editor instead of querying', function () {
+    expect(yourstoryzStoryPage(true)->renderCurrentStory())->toContain('>Current story</div>')
+        ->and(yourstoryzStoryPage(true)->renderAllStories())->toContain('>All stories</div>');
 });
 
 it('renders nothing for the archive view outside the story archive', function () {
     yourstoryzWpState(['archive' => false]);
     $GLOBALS['wp_query'] = yourstoryzArchiveQuery([yourstoryzPagePost(1, 'Nieuwste')], 1);
 
-    expect(yourstoryzStoryPage()->render(['view' => 'archive']))->toBe('');
+    expect(yourstoryzStoryPage()->renderAllStories())->toBe('');
 });
 
 it('renders a story with a back link, its meta, the video and related stories', function () {

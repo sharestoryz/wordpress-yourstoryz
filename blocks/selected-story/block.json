@@ -1,11 +1,11 @@
 {
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
-  "name": "yourstoryz/story",
-  "title": "Story",
-  "category": "media",
+  "name": "yourstoryz/selected-story",
+  "title": "Selected story",
+  "category": "yourstoryz",
   "icon": "format-video",
-  "description": "Shows one chosen story with its video, title and content.",
+  "description": "Shows one story you choose, with its video, title and text.",
   "textdomain": "yourstoryz",
   "attributes": {
     "storyId": {

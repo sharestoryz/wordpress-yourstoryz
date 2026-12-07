@@ -11,7 +11,7 @@ it('detects the block renderer route', function (string $route, bool $expected) 
 
     expect(EditorContext::isBlockRenderer())->toBe($expected);
 })->with([
-    ['/wp/v2/block-renderer/yourstoryz/story', true],
+    ['/wp/v2/block-renderer/yourstoryz/selected-story', true],
     ['/wp/v2/pages/12', false],
     ['/wp/v2/yourstoryz_story/12', false],
     ['', false],
