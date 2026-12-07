@@ -10,6 +10,7 @@ use YourStoryz\Admin\SettingsPage;
 use YourStoryz\Api\GatewayProvider;
 use YourStoryz\Frontend\Assets;
 use YourStoryz\Frontend\BlockTemplates;
+use YourStoryz\Frontend\ReelsBlock;
 use YourStoryz\Frontend\Shortcodes;
 use YourStoryz\Frontend\StoriesBlock;
 use YourStoryz\Frontend\StoryBlock;
@@ -45,6 +46,7 @@ final class Plugin
         (new TemplateLoader)->register();
         (new VideoBlock)->register();
         (new StoriesBlock)->register();
+        (new ReelsBlock)->register();
         (new StoryBlock)->register();
         (new StoryPage)->register();
         (new Shortcodes)->register();

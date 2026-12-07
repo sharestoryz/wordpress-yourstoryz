@@ -109,20 +109,12 @@ final class StoryPage
         $featured = $firstPage && $posts !== [] ? array_shift($posts) : null;
         $total = (int) $query->found_posts;
 
-        $excerptSource = '';
-
-        if ($featured !== null) {
-            $excerptSource = has_excerpt($featured) || post_password_required($featured)
-                ? get_the_excerpt($featured)
-                : $this->withoutRepeatedTitle(strip_shortcodes((string) preg_replace('#<!--.*?-->#s', '', $featured->post_content)), get_the_title($featured));
-        }
-
         ob_start();
         $this->loader->part('story-archive', [
             'title' => post_type_archive_title('', false) ?: __('Stories', 'yourstoryz'),
             'count_label' => sprintf(/* translators: %d: Number of stories. */ _n('%d story', '%d stories', $total, 'yourstoryz'), $total),
             'feature' => $featured === null ? null : StoryCard::fromPost($featured) + [
-                'excerpt' => wp_trim_words(wp_strip_all_tags($excerptSource), self::EXCERPT_WORDS),
+                'excerpt' => StoryCard::excerpt($featured, self::EXCERPT_WORDS),
                 'tags' => StoryCard::tags($featured->ID),
             ],
             'stories' => array_map(StoryCard::fromPost(...), $posts),
@@ -161,28 +153,12 @@ final class StoryPage
         $this->loader->part('story-article', [
             'post_id' => $story->ID,
             'title' => $title,
-            'content' => $this->withoutRepeatedTitle((string) $content, $title),
+            'content' => StoryCard::withoutRepeatedTitle((string) $content, $title),
             'heading_level' => $headingLevel,
             'back_url' => $backUrl,
         ]);
 
         return (string) ob_get_clean();
-    }
-
-    /**
-     * Imported stories often open with a heading that repeats the title; the article already shows the title.
-     */
-    private function withoutRepeatedTitle(string $content, string $title): string
-    {
-        if (preg_match('#^\s*<h[1-3][^>]*>(.*?)</h[1-3]>#is', $content, $match) !== 1) {
-            return $content;
-        }
-
-        $heading = trim(html_entity_decode(wp_strip_all_tags($match[1]), ENT_QUOTES));
-
-        return strcasecmp($heading, trim(html_entity_decode($title, ENT_QUOTES))) === 0
-            ? substr($content, strlen($match[0]))
-            : $content;
     }
 
     private function wrap(string $html): string
