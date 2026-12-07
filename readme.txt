@@ -4,7 +4,7 @@ Tags: api, freemium
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 7.1
-Stable tag: 2.2.0
+Stable tag: 2.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,6 +70,13 @@ The terms and conditions for the API can be found at https://yourstoryz.com/wp-c
 The privacy policy can be found at https://yourstoryz.com/privacy-policy-cookies/
 
 == Changelog ==
+= 2.3.0 =
+* Clearer block names that say where the stories come from. "Stories overview" (`yourstoryz/stories`) is now "Latest stories" (`yourstoryz/latest-stories`), and "Story" (`yourstoryz/story`) is now "Selected story" (`yourstoryz/selected-story`).
+* The template block "Story page" (`yourstoryz/story-page`) is split into "Current story" (`yourstoryz/current-story`) for the "Single story" template and "All stories" (`yourstoryz/all-stories`) for the "Story overview" template.
+* Blocks with the old names no longer show anything: add them again with the new names. The plugin's own story templates and the shortcodes keep working.
+* All YourStoryz blocks are in their own YourStoryz category in the block inserter.
+* The new texts are translated into Dutch, German and French.
+
 = 2.2.0 =
 * New block "Reels" (`yourstoryz/reels`): portrait (9:16) stories in a swipeable row. A click opens a player: fullscreen with swipe and tap on phones, a lightbox with arrow keys and Escape on desktop.
 * The row has optional tag filter buttons, a link to all stories and a muted preview that plays on hover, or on phones when a reel is in view, never with reduced motion.
@@ -106,6 +113,9 @@ Add horizontal/vertical styling for video embed
 Typo fix
 
 == Upgrade Notice ==
+= 2.3.0 =
+The blocks are renamed. Stories overview, Story and Story page blocks you added yourself show nothing until you replace them with Latest stories, Selected story, Current story or All stories.
+
 = 2.2.0 =
 Adds the Reels block: portrait stories in a swipeable row with a player.
 
