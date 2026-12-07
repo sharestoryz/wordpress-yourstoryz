@@ -4,7 +4,7 @@ Tags: api, freemium
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 7.1
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,7 @@ The YourStoryz plugin connects your WordPress site to your YourStoryz account.
 
 = Blocks and shortcodes =
 * Block "Stories overview" (`yourstoryz/stories`): a grid of the newest stories. Settings: number of stories (1-24), columns (1-4), an optional tag and a link to all stories.
+* Block "Reels" (`yourstoryz/reels`): portrait stories in a swipeable row; a click opens them in a player. Settings: number of reels (3-20), an optional tag, tag filter buttons, a link to all stories, a muted preview and whether a click opens the player or the story page. Two styles, Standard and Stage, and wide or full width.
 * Block "Story" (`yourstoryz/story`): one chosen story with video, title and content.
 * Block "Story video" (`yourstoryz/video`): the video of the current story.
 * Shortcode `[yourstoryz_stories count="6" columns="3" tag="" archive_link="1"]`: same output as the "Stories overview" block. `tag` is a tag slug; `archive_link` accepts 1, 0, true, false, yes or no.
@@ -65,6 +66,13 @@ The terms and conditions for the API can be found at https://yourstoryz.com/wp-c
 The privacy policy can be found at https://yourstoryz.com/privacy-policy-cookies/
 
 == Changelog ==
+= 2.2.0 =
+* New block "Reels" (`yourstoryz/reels`): portrait (9:16) stories in a swipeable row. A click opens a player: fullscreen with swipe and tap on phones, a lightbox with arrow keys and Escape on desktop.
+* The row has optional tag filter buttons, a link to all stories and a muted preview that plays on hover, or on phones when a reel is in view, never with reduced motion.
+* Two block styles, Standard (follows the theme's colours) and Stage (a dark stage), and wide or full width.
+* Without JavaScript every reel links to its story page. Password-protected stories are left out.
+* Available in English, Dutch, German and French.
+
 = 2.1.0 =
 Full rebuild of the plugin on top of the YourStoryz PHP SDK. Requires PHP 8.3 and WordPress 6.4.
 * Stories are imported as their own post type, `yourstoryz_story`: one post per news text per language, with a Dutch fallback. Existing posts are never overwritten.
@@ -94,5 +102,8 @@ Add horizontal/vertical styling for video embed
 Typo fix
 
 == Upgrade Notice ==
+= 2.2.0 =
+Adds the Reels block: portrait stories in a swipeable row with a player.
+
 = 2.1.0 =
 Major rebuild, requires PHP 8.3+ and WordPress 6.4+. Your settings are carried over automatically. Previously imported posts are kept and not imported again.
