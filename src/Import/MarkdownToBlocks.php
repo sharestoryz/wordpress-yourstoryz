@@ -38,6 +38,28 @@ final class MarkdownToBlocks
         return implode("\n\n", $blocks);
     }
 
+    /**
+     * A news text in another language, for below the story: a separator, then a section with the title as heading and
+     * the text, without its opening heading when that repeats the title.
+     */
+    public function translation(string $title, string $markdown): string
+    {
+        $title = trim($title);
+        $text = $this->fromMarkdown((string) preg_replace('/\A\s*#{1,6}[ \t]+'.preg_quote($title, '/').'[ \t#]*(\R|\z)/iu', '', $markdown));
+        $heading = $title === '' ? '' : $this->wrap('heading', '<h2 class="wp-block-heading">'.htmlspecialchars($title, ENT_QUOTES, 'UTF-8').'</h2>');
+
+        return $this->wrap('separator', '<hr class="wp-block-separator has-alpha-channel-opacity"/>')
+            ."\n\n"
+            .$this->wrap(
+                'group',
+                '<section class="wp-block-group ys-translation">'.implode("\n\n", array_filter([$heading, $text])).'</section>',
+                [
+                    'tagName' => 'section',
+                    'className' => 'ys-translation',
+                ],
+            );
+    }
+
     public function fromPlainText(string $text): string
     {
         $paragraphs = preg_split('/\R{2,}/', trim($text)) ?: [];

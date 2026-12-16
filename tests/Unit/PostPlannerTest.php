@@ -161,10 +161,75 @@ it('writes the description as escaped paragraph blocks', function () {
 it('converts markdown paragraphs from the fixture to blocks', function () {
     $draft = plannedStory(1313);
 
-    expect($draft->content)->toBe(
+    expect($draft->content)->toStartWith(
         "<!-- wp:paragraph -->\n<p>Lorem <strong>ipsum</strong> dolor sit amet.</p>\n<!-- /wp:paragraph -->\n\n"
         ."<!-- wp:paragraph -->\n<p>Consectetur adipiscing elit.</p>\n<!-- /wp:paragraph -->"
     );
+});
+
+it('adds the other news texts below the chosen one, each in its own section', function () {
+    $draft = (new PostPlanner)->plan(plannerStory([
+        plannerContent(1, 'en', 'news', [], 'English text.'),
+        plannerContent(2, 'nl', 'social', [], 'Social text.'),
+        plannerContent(3, 'nl', 'news', [], 'Dutch text.'),
+        plannerContent(4, 'de', 'news', [], 'German text.'),
+    ]), 'nl');
+
+    expect($draft->contentId)->toBe(3)
+        ->and($draft->content)->toBe(
+            "<!-- wp:paragraph -->\n<p>Dutch text.</p>\n<!-- /wp:paragraph -->\n\n"
+            ."<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n<!-- /wp:separator -->\n\n"
+            ."<!-- wp:group {\"tagName\":\"section\",\"className\":\"ys-translation\"} -->\n<section class=\"wp-block-group ys-translation\">"
+            ."<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">Titel 1</h2>\n<!-- /wp:heading -->\n\n"
+            ."<!-- wp:paragraph -->\n<p>English text.</p>\n<!-- /wp:paragraph --></section>\n<!-- /wp:group -->\n\n"
+            ."<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n<!-- /wp:separator -->\n\n"
+            ."<!-- wp:group {\"tagName\":\"section\",\"className\":\"ys-translation\"} -->\n<section class=\"wp-block-group ys-translation\">"
+            ."<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">Titel 4</h2>\n<!-- /wp:heading -->\n\n"
+            ."<!-- wp:paragraph -->\n<p>German text.</p>\n<!-- /wp:paragraph --></section>\n<!-- /wp:group -->"
+        );
+});
+
+it('adds every news text below the story itself when none is chosen', function () {
+    $draft = (new PostPlanner)->plan(plannerStory([
+        plannerContent(1, 'fr', 'news', [], 'French text.'),
+        plannerContent(2, 'de', 'news', [], 'German text.'),
+    ], 'Description.'), 'nl');
+
+    expect($draft->contentId)->toBeNull()
+        ->and($draft->content)->toStartWith("<!-- wp:paragraph -->\n<p>Description.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:separator -->")
+        ->and(substr_count($draft->content, '<section class="wp-block-group ys-translation">'))->toBe(2)
+        ->and($draft->content)->toContain('French text.')
+        ->and($draft->content)->toContain('German text.');
+});
+
+it('adds no sections for a story with one news text', function () {
+    $draft = (new PostPlanner)->plan(plannerStory([plannerContent(1, 'nl', 'news', [], 'Dutch text.')]), 'nl');
+
+    expect($draft->content)->toBe("<!-- wp:paragraph -->\n<p>Dutch text.</p>\n<!-- /wp:paragraph -->");
+});
+
+it('drops the opening heading of a translation when it repeats the title', function (string $markdown) {
+    $blocks = (new MarkdownToBlocks)->translation(' My story ', $markdown);
+
+    expect(substr_count($blocks, 'My story'))->toBe(1)
+        ->and($blocks)->toContain('<h2 class="wp-block-heading">My story</h2>')
+        ->and($blocks)->toContain('<p>Text.</p>');
+})->with([
+    'h1' => ["# My story\n\nText."],
+    'h2 with closing hashes and other case' => ["## my STORY ##\nText."],
+    'leading blank lines' => ["\n\n# My story\n\nText."],
+]);
+
+it('keeps an opening heading of a translation that differs from the title', function () {
+    $blocks = (new MarkdownToBlocks)->translation('My story', "# My story continues\n\nText.");
+
+    expect($blocks)->toContain('<h1 class="wp-block-heading">My story continues</h1>')
+        ->and($blocks)->toContain('<h2 class="wp-block-heading">My story</h2>');
+});
+
+it('escapes the translation title and leaves the heading out without a title', function () {
+    expect((new MarkdownToBlocks)->translation('<b>A & B</b>', 'Text.'))->toContain('<h2 class="wp-block-heading">&lt;b&gt;A &amp; B&lt;/b&gt;</h2>')
+        ->and((new MarkdownToBlocks)->translation(' ', 'Text.'))->not->toContain('wp:heading');
 });
 
 it('converts headings, lists and other elements', function () {

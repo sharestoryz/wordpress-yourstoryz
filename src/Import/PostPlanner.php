@@ -16,7 +16,8 @@ final class PostPlanner
 
     /**
      * One post per story: the news text in the site language, else the English one, else the only news text. A story
-     * without such a text gets a post from its own title and description, labelled English.
+     * without such a text gets a post from its own title and description, labelled English. The story's other news
+     * texts follow below it, each in its own section.
      */
     public function plan(SourceStory $story, string $siteLang): PostDraft
     {
@@ -33,10 +34,15 @@ final class PostPlanner
 
         $content = $newsByLang[$siteLang] ?? $newsByLang[self::FALLBACK_LANG] ?? (count($news) === 1 ? $news[0] : null);
 
+        $translations = array_map(
+            fn (SourceContent $sourceContent): string => $this->markdown->translation($sourceContent->title, $sourceContent->content),
+            array_filter($news, fn (SourceContent $sourceContent): bool => $sourceContent !== $content),
+        );
+
         if ($content === null) {
             return new PostDraft(
                 title: $story->title,
-                content: $this->markdown->fromPlainText($story->description),
+                content: implode("\n\n", array_filter([$this->markdown->fromPlainText($story->description), ...$translations])),
                 tags: [self::FALLBACK_LANG],
                 meta: $this->meta($story, self::FALLBACK_LANG, ''),
                 date: $story->createdAt,
@@ -52,7 +58,7 @@ final class PostPlanner
 
         return new PostDraft(
             title: $content->title,
-            content: $this->markdown->fromMarkdown($content->content),
+            content: implode("\n\n", array_filter([$this->markdown->fromMarkdown($content->content), ...$translations])),
             tags: array_values(array_unique(array_filter([$content->lang, ...$hashtags]))),
             meta: $this->meta($story, $content->lang, (string) $content->id),
             date: $content->createdAt,

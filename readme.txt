@@ -17,7 +17,7 @@ The YourStoryz plugin connects your WordPress site to your YourStoryz account.
 * Choose the source: a company and, optionally, a department.
 * Preview page that lists the video stories of the selected source (read-only).
 * Import: stories are imported as posts of the `yourstoryz_story` post type, on a schedule via WP-Cron (switch it on or off and pick hourly, twice daily, daily or weekly) or on demand with the "Import now" button. Choose whether imported stories become drafts or are published immediately.
-* One post per story, in the language of your site: the story's news text in that language, otherwise the English one, otherwise its only news text. A story without such a text gets its own title and description, labelled English.
+* One post per story, in the language of your site: the story's news text in that language, otherwise the English one, otherwise its only news text. A story without such a text gets its own title and description, labelled English. The story's other news texts follow below it in the same post, each under its own title.
 * Stories are shown at `/stories/` (archive) and `/stories/your-story/` (single), with tags and the video embedded.
 * Works with classic and block themes. Classic themes can override the templates by copying them to `{theme}/yourstoryz/single-story.php`, `{theme}/yourstoryz/archive-story.php` and `{theme}/yourstoryz/parts/<name>.php`. Block themes (WordPress 6.7+) can edit the story templates in the site editor with the Current story, All stories and Story video blocks.
 
