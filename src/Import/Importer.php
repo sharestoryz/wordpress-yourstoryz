@@ -13,13 +13,14 @@ use YourStoryz\Settings;
 use YourStoryz\StoryMeta;
 
 /**
- * Writes the posts planned from source stories. Takes stories (not the catalog) so the caller
- * decides which stories to import. Keeps per-run state: not re-entrant. Only a post whose first thumbnail download
- * failed is flagged and retried on later imports, so a featured image an editor removed is not added back.
+ * Writes one post per source story, in the site language (see PostPlanner). Takes stories (not the catalog) so the
+ * caller decides which stories to import. A story that already has a post is skipped, also when older versions gave it
+ * one post per language. Keeps per-run state: not re-entrant. Only a post whose first thumbnail download failed is
+ * flagged and retried on later imports, so a featured image an editor removed is not added back.
  */
 final class Importer
 {
-    /** @var array<string, int> source|lang key => post id, 0 for a permanently deleted story (no post to retry) */
+    /** @var array<string, list<int>> source story id => its post ids, none for a permanently deleted story */
     private array $existing = [];
 
     /** @var array<int, int|null> video id => attachment id, null when the sideload failed */
@@ -53,26 +54,26 @@ final class Importer
         $this->failed = 0;
         $this->messages = [];
 
+        $siteLang = strtolower(explode('_', get_locale())[0]);
+
         global $wpdb;
 
         $postRows = $wpdb->get_results($wpdb->prepare(
-            "SELECT posts.ID AS post_id, source.meta_value AS source_id, lang.meta_value AS lang
+            "SELECT posts.ID AS post_id, source.meta_value AS source_id
             FROM {$wpdb->posts} AS posts
             INNER JOIN {$wpdb->postmeta} AS source ON source.post_id = posts.ID AND source.meta_key = %s
-            INNER JOIN {$wpdb->postmeta} AS lang ON lang.post_id = posts.ID AND lang.meta_key = %s
             WHERE posts.post_type = %s AND posts.post_status != 'auto-draft'",
             StoryMeta::SOURCE_ID,
-            StoryMeta::LANG,
             PostType::NAME,
         ));
 
         $existing = [];
 
         foreach ((array) $postRows as $row) {
-            $existing[StoryMeta::identity((string) $row->source_id, (string) $row->lang)] = (int) $row->post_id;
+            $existing[(string) $row->source_id][] = (int) $row->post_id;
         }
 
-        $this->existing = $existing + array_fill_keys($this->deletedStories->keys(), 0);
+        $this->existing = $existing + array_fill_keys($this->deletedStories->storyIds(), []);
 
         $attachmentRows = $wpdb->get_results($wpdb->prepare(
             "SELECT video.meta_value AS video_id, MIN(posts.ID) AS attachment_id
@@ -91,16 +92,14 @@ final class Importer
 
         foreach ($stories as $story) {
             try {
-                $drafts = $this->planner->plan($story);
+                $draft = $this->planner->plan($story, $siteLang);
             } catch (Throwable $throwable) {
                 $this->fail(sprintf(/* translators: 1: Story ID, 2: Error message. */ __('Story %1$d: %2$s', 'yourstoryz'), $story->id, $throwable->getMessage()));
 
                 continue;
             }
 
-            foreach ($drafts as $draft) {
-                $this->importDraft($story, $draft);
-            }
+            $this->importDraft($story, $draft);
         }
 
         return new ImportResult($this->created, $this->skipped, $this->failed, $this->messages);
@@ -108,21 +107,20 @@ final class Importer
 
     private function importDraft(SourceStory $story, PostDraft $draft): void
     {
-        $key = StoryMeta::identity($draft->meta[StoryMeta::SOURCE_ID], $draft->meta[StoryMeta::LANG]);
+        $key = (string) $story->id;
 
         if (isset($this->existing[$key]) || $this->legacyImports->contains($story->id, $story->video->id, $draft->contentId)) {
             $this->skipped++;
 
-            $existingPostId = $this->existing[$key] ?? 0;
-
-            if (
-                $existingPostId !== 0
-                && $story->video->thumbnailUrl !== ''
-                && get_post_meta($existingPostId, StoryMeta::THUMBNAIL_FAILED, true) !== ''
-                && get_post_status($existingPostId) !== 'trash'
-                && ! has_post_thumbnail($existingPostId)
-            ) {
-                $this->attachThumbnail($story, $draft, $existingPostId);
+            foreach ($this->existing[$key] ?? [] as $existingPostId) {
+                if (
+                    $story->video->thumbnailUrl !== ''
+                    && get_post_meta($existingPostId, StoryMeta::THUMBNAIL_FAILED, true) !== ''
+                    && get_post_status($existingPostId) !== 'trash'
+                    && ! has_post_thumbnail($existingPostId)
+                ) {
+                    $this->attachThumbnail($story, $draft, $existingPostId);
+                }
             }
 
             return;
@@ -152,7 +150,7 @@ final class Importer
                 return;
             }
 
-            $this->existing[$key] = $postId;
+            $this->existing[$key] = [$postId];
             $this->created++;
 
             $termResult = wp_set_post_terms($postId, $draft->tags, 'post_tag');

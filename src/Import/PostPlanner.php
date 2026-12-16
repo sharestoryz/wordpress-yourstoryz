@@ -10,58 +10,55 @@ use YourStoryz\StoryMeta;
 
 final class PostPlanner
 {
-    private const DEFAULT_LANG = 'nl';
+    private const FALLBACK_LANG = 'en';
 
     public function __construct(private readonly MarkdownToBlocks $markdown = new MarkdownToBlocks) {}
 
     /**
-     * @return list<PostDraft>
+     * One post per story: the news text in the site language, else the English one, else the only news text. A story
+     * without such a text gets a post from its own title and description, labelled English.
      */
-    public function plan(SourceStory $story): array
+    public function plan(SourceStory $story, string $siteLang): PostDraft
     {
         $news = array_values(array_filter(
             $story->video->contents,
             fn (SourceContent $content): bool => $content->type === 'news',
         ));
 
-        $drafts = array_map(
-            function (SourceContent $content) use ($story): PostDraft {
-                $hashtags = array_map(
-                    fn (string $hashtag): string => trim(ltrim(trim($hashtag), '#')),
-                    $content->selectedHashtags,
-                );
+        $newsByLang = [];
 
-                return new PostDraft(
-                    title: $content->title,
-                    content: $this->markdown->fromMarkdown($content->content),
-                    tags: array_values(array_unique(array_filter([$content->lang, ...$hashtags]))),
-                    meta: $this->meta($story, $content->lang, (string) $content->id),
-                    date: $content->createdAt,
-                    lang: $content->lang,
-                    contentId: $content->id,
-                );
-            },
-            $news,
-        );
-
-        $hasDutchNews = array_filter(
-            $news,
-            fn (SourceContent $content): bool => $content->lang === self::DEFAULT_LANG,
-        ) !== [];
-
-        if (! $hasDutchNews) {
-            array_unshift($drafts, new PostDraft(
-                title: $story->title,
-                content: $this->markdown->fromPlainText($story->description),
-                tags: [self::DEFAULT_LANG],
-                meta: $this->meta($story, self::DEFAULT_LANG, ''),
-                date: $story->createdAt,
-                lang: self::DEFAULT_LANG,
-                contentId: null,
-            ));
+        foreach ($news as $content) {
+            $newsByLang[strtolower($content->lang)] ??= $content;
         }
 
-        return $drafts;
+        $content = $newsByLang[$siteLang] ?? $newsByLang[self::FALLBACK_LANG] ?? (count($news) === 1 ? $news[0] : null);
+
+        if ($content === null) {
+            return new PostDraft(
+                title: $story->title,
+                content: $this->markdown->fromPlainText($story->description),
+                tags: [self::FALLBACK_LANG],
+                meta: $this->meta($story, self::FALLBACK_LANG, ''),
+                date: $story->createdAt,
+                lang: self::FALLBACK_LANG,
+                contentId: null,
+            );
+        }
+
+        $hashtags = array_map(
+            fn (string $hashtag): string => trim(ltrim(trim($hashtag), '#')),
+            $content->selectedHashtags,
+        );
+
+        return new PostDraft(
+            title: $content->title,
+            content: $this->markdown->fromMarkdown($content->content),
+            tags: array_values(array_unique(array_filter([$content->lang, ...$hashtags]))),
+            meta: $this->meta($story, $content->lang, (string) $content->id),
+            date: $content->createdAt,
+            lang: $content->lang,
+            contentId: $content->id,
+        );
     }
 
     /**

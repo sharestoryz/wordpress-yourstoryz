@@ -51,6 +51,7 @@ beforeEach(function () {
     $this->thumbnailed = [];
     $this->failedFlags = [];
     $this->postStatuses = [];
+    $this->locale = 'nl_NL';
 
     $test = $this;
     $GLOBALS['wpdb'] = new class($test)
@@ -75,6 +76,7 @@ beforeEach(function () {
     };
 
     Functions\when('__')->returnArg(1);
+    Functions\when('get_locale')->alias(fn () => $this->locale);
     Functions\when('wp_slash')->returnArg(1);
     Functions\when('wp_strip_all_tags')->alias(fn ($text) => strip_tags($text));
     Functions\when('wp_kses_post')->returnArg(1);
@@ -173,7 +175,7 @@ it('uses the configured status and falls back to draft for unknown values', func
 ]);
 
 it('skips existing posts without writing and reads existing posts and attachments in two queries', function () {
-    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
 
     $result = (new Importer)->import([importerStory(7, 3), importerStory(8, 4), importerStory(9, 5)]);
 
@@ -183,22 +185,38 @@ it('skips existing posts without writing and reads existing posts and attachment
         ->and($this->queries)->toBe(2);
 });
 
-it('creates a missing language of an already imported story', function () {
-    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+it('creates one post per story with the news text in the site language', function (string $locale, string $lang) {
+    $this->locale = $locale;
 
     $result = (new Importer)->import([importerStory(7, 3, ['nl', 'en'])]);
 
     expect($result->created)->toBe(1)
+        ->and($this->inserted)->toHaveCount(1)
+        ->and($this->inserted[0]['meta_input']['_ysz_lang'])->toBe($lang)
+        ->and($this->inserted[0]['post_title'])->toBe("Titel 7 {$lang}");
+})->with([
+    'Dutch site' => ['nl_NL', 'nl'],
+    'English site' => ['en_GB', 'en'],
+    'German site falls back to English' => ['de_DE_formal', 'en'],
+]);
+
+it('skips a story that already has a post, also in another language', function () {
+    $this->locale = 'en_US';
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
+
+    $result = (new Importer)->import([importerStory(7, 3, ['nl', 'en'])]);
+
+    expect($result->created)->toBe(0)
         ->and($result->skipped)->toBe(1)
-        ->and($this->inserted[0]['meta_input']['_ysz_lang'])->toBe('en');
+        ->and($this->inserted)->toBe([]);
 });
 
 it('creates nothing on a second run over the same stories', function () {
-    $stories = [importerStory(7, 3, ['nl', 'en'])];
+    $stories = [importerStory(7, 3, ['nl', 'en']), importerStory(8, 4)];
 
     (new Importer)->import($stories);
     $this->postRows = array_map(
-        fn (array $arguments) => (object) ['post_id' => '1', 'source_id' => $arguments['meta_input']['_ysz_source_id'], 'lang' => $arguments['meta_input']['_ysz_lang']],
+        fn (array $arguments) => (object) ['post_id' => '1', 'source_id' => $arguments['meta_input']['_ysz_source_id']],
         $this->inserted,
     );
     $second = (new Importer)->import($stories);
@@ -207,21 +225,20 @@ it('creates nothing on a second run over the same stories', function () {
         ->and($second->skipped)->toBe(2);
 });
 
-it('does not create the same language twice within one run', function () {
+it('does not create the same story twice within one run', function () {
     $result = (new Importer)->import([importerStory(7, 3), importerStory(7, 3)]);
 
     expect($result->created)->toBe(1)
         ->and($result->skipped)->toBe(1);
 });
 
-it('sideloads the thumbnail once per story and reuses it for other languages', function () {
+it('sideloads the thumbnail and marks the attachment with the video id', function () {
     $result = (new Importer)->import([importerStory(7, 3, ['nl', 'en'])]);
 
-    expect($result->created)->toBe(2)
-        ->and($this->sideloads)->toHaveCount(1)
-        ->and($this->sideloads[0])->toBe(['https://example.com/3.jpg', 101, 'id'])
+    expect($result->created)->toBe(1)
+        ->and($this->sideloads)->toBe([['https://example.com/3.jpg', 101, 'id']])
         ->and($this->attachmentMeta[501])->toBe(['_ysz_video_id', '3'])
-        ->and($this->thumbnails)->toBe([101 => 501, 102 => 501]);
+        ->and($this->thumbnails)->toBe([101 => 501]);
 });
 
 it('reuses an attachment that already exists for the video', function () {
@@ -235,7 +252,7 @@ it('reuses an attachment that already exists for the video', function () {
 
 it('does not sideload for a story whose posts all exist and have a thumbnail', function () {
     $this->thumbnailed = [55];
-    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
 
     (new Importer)->import([importerStory(7, 3)]);
 
@@ -244,7 +261,7 @@ it('does not sideload for a story whose posts all exist and have a thumbnail', f
 
 it('gives a skipped post without thumbnail one, reusing the attachment of the video', function () {
     $this->failedFlags = [55 => '1'];
-    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
     $this->attachmentRows = [(object) ['video_id' => '3', 'attachment_id' => '42']];
 
     $result = (new Importer)->import([importerStory(7, 3)]);
@@ -258,7 +275,7 @@ it('gives a skipped post without thumbnail one, reusing the attachment of the vi
 });
 
 it('leaves a skipped post without the failure flag alone, even when it has no thumbnail', function () {
-    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
 
     (new Importer)->import([importerStory(7, 3)]);
 
@@ -268,7 +285,7 @@ it('leaves a skipped post without the failure flag alone, even when it has no th
 it('does not retry the thumbnail of a trashed post', function () {
     $this->failedFlags = [55 => '1'];
     $this->postStatuses = [55 => 'trash'];
-    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
 
     (new Importer)->import([importerStory(7, 3)]);
 
@@ -277,7 +294,7 @@ it('does not retry the thumbnail of a trashed post', function () {
 
 it('does not retry the thumbnail when the story has no thumbnail url', function () {
     $this->failedFlags = [55 => '1'];
-    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
     $story = importerStory(7, 3);
     $video = $story->video;
 
@@ -289,8 +306,8 @@ it('does not retry the thumbnail when the story has no thumbnail url', function 
 it('sideloads once for skipped posts of one video that have no thumbnail yet', function () {
     $this->failedFlags = [55 => '1', 56 => '1'];
     $this->postRows = [
-        (object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl'],
-        (object) ['post_id' => '56', 'source_id' => '7', 'lang' => 'en'],
+        (object) ['post_id' => '55', 'source_id' => '7'],
+        (object) ['post_id' => '56', 'source_id' => '7'],
     ];
 
     (new Importer)->import([importerStory(7, 3, ['nl', 'en'])]);
@@ -301,7 +318,7 @@ it('sideloads once for skipped posts of one video that have no thumbnail yet', f
 
 it('leaves the thumbnail of a skipped post that already has one untouched', function () {
     $this->thumbnailed = [55];
-    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7', 'lang' => 'nl']];
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
 
     $result = (new Importer)->import([importerStory(7, 3)]);
 
@@ -317,7 +334,7 @@ it('keeps the post without featured image and reports a message when the sideloa
         return new WP_Error('http', 'Download mislukt');
     });
 
-    $result = (new Importer)->import([importerStory(7, 3, ['nl', 'en'])]);
+    $result = (new Importer)->import([importerStory(7, 3, ['nl', 'en']), importerStory(8, 3)]);
 
     expect($result->created)->toBe(2)
         ->and($result->failed)->toBe(0)
@@ -363,25 +380,28 @@ it('counts an exception as failed and continues', function () {
         ->and($result->messages[0])->toContain('Boom');
 });
 
-it('skips a story whose key is in the deleted list', function () {
-    $this->deleted = ['7|nl'];
+it('skips a story that is in the deleted list', function (array $deleted) {
+    $this->deleted = $deleted;
 
     $result = (new Importer)->import([importerStory(7, 3, ['nl', 'en']), importerStory(8, 4)]);
 
-    expect($result->created)->toBe(2)
+    expect($result->created)->toBe(1)
         ->and($result->skipped)->toBe(1)
         ->and($this->queries)->toBe(2)
-        ->and(array_column($this->sideloads, 1))->toBe([101, 102])
-        ->and(array_map(fn (array $arguments) => $arguments['meta_input']['_ysz_source_id'].'|'.$arguments['meta_input']['_ysz_lang'], $this->inserted))->toBe(['7|en', '8|nl']);
-});
+        ->and(array_column($this->sideloads, 1))->toBe([101])
+        ->and(array_map(fn (array $arguments) => $arguments['meta_input']['_ysz_source_id'], $this->inserted))->toBe(['8']);
+})->with([
+    'story id' => [['7']],
+    'language key of an older version' => [['7|en']],
+]);
 
-it('skips every language of a story whose story id or video id is in the legacy registry', function (array $legacy) {
+it('skips a story whose story id or video id is in the legacy registry', function (array $legacy) {
     $this->legacy = $legacy;
 
     $result = (new Importer)->import([importerStory(7, 3, ['nl', 'en']), importerStory(8, 4)]);
 
     expect($result->created)->toBe(1)
-        ->and($result->skipped)->toBe(2)
+        ->and($result->skipped)->toBe(1)
         ->and($this->inserted)->toHaveCount(1)
         ->and($this->inserted[0]['meta_input']['_ysz_source_id'])->toBe('8')
         ->and($this->sideloads)->toHaveCount(1);
@@ -390,7 +410,7 @@ it('skips every language of a story whose story id or video id is in the legacy 
     'video id' => [['video_ids' => [3]]],
 ]);
 
-it('skips only the draft whose content id is in the legacy registry', function () {
+it('skips a story whose chosen content id is in the legacy registry', function () {
     $this->legacy = ['content_ids' => [70]];
 
     $result = (new Importer)->import([importerStory(7, 3, ['nl']), importerStory(8, 4)]);

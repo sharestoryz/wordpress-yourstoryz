@@ -73,11 +73,6 @@ it('renders nothing for a post without a video url', function () {
     expect((new VideoRenderer)->renderPost(12))->toBe('');
 });
 
-it('builds one identity key per source story and language', function () {
-    expect(StoryMeta::identity('42', 'nl'))->toBe('42|nl')
-        ->and(StoryMeta::identity('42', 'en'))->not->toBe(StoryMeta::identity('42', 'nl'));
-});
-
 it('renders no autoplay or muted attributes by default', function () {
     Functions\when('get_option')->justReturn('0');
 

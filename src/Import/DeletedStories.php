@@ -9,8 +9,8 @@ use YourStoryz\PostType;
 use YourStoryz\StoryMeta;
 
 /**
- * Remembers the source|lang key of permanently deleted story posts, so the importer does not recreate them
- * once the trash is emptied.
+ * Remembers the source story id of permanently deleted story posts, so the importer does not recreate them once the
+ * trash is emptied. Older versions saved a source|lang key per language post; such a key counts for its whole story.
  */
 final class DeletedStories
 {
@@ -28,31 +28,36 @@ final class DeletedStories
         }
 
         $sourceId = (string) get_post_meta($postId, StoryMeta::SOURCE_ID, true);
-        $lang = (string) get_post_meta($postId, StoryMeta::LANG, true);
 
-        if ($sourceId === '' || $lang === '') {
+        if ($sourceId === '') {
             return;
         }
 
-        $keys = $this->keys();
-        $key = StoryMeta::identity($sourceId, $lang);
+        $storyIds = $this->storyIds();
 
-        if (in_array($key, $keys, true)) {
+        if (in_array($sourceId, $storyIds, true)) {
             return;
         }
 
-        $keys[] = $key;
+        $storyIds[] = $sourceId;
 
-        update_option(self::OPTION, $keys, false);
+        update_option(self::OPTION, $storyIds, false);
     }
 
     /**
      * @return list<string>
      */
-    public function keys(): array
+    public function storyIds(): array
     {
         $keys = get_option(self::OPTION, []);
 
-        return is_array($keys) ? array_values(array_filter($keys, 'is_string')) : [];
+        if (! is_array($keys)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_map(
+            fn (string $key): string => explode('|', $key)[0],
+            array_filter($keys, 'is_string'),
+        )));
     }
 }

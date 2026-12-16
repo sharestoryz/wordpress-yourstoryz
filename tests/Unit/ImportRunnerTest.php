@@ -50,6 +50,7 @@ beforeEach(function () {
         return true;
     });
     Functions\when('__')->returnArg(1);
+    Functions\when('get_locale')->justReturn('nl_NL');
 
     $this->lockQueries = [];
 

@@ -10,6 +10,8 @@ The **Autoplay** setting (off by default) makes the story video start by itself,
 
 Stories are imported daily by WP-Cron (`yourstoryz_import`) or on demand. Existing posts are never overwritten and permanently deleted stories are not re-imported.
 
+Each story becomes one post. `PostPlanner` takes the news text in the site language (`get_locale()`), else the English one, else the only news text; without one the post gets the story's title and description, labelled English. A story that already has a post is skipped, also when versions up to 2.3 gave it one post per language, and `yourstoryz_deleted_stories` holds story ids (older `id|lang` entries count for their whole story).
+
 Requires WordPress 6.4+ and PHP 8.3+. The entry file `YourStoryz.php` and `uninstall.php` stay parseable on PHP 7.4 so older installs get a notice instead of a fatal error.
 
 ## Development
