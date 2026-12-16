@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-16T18:12:31+00:00\n"
+"POT-Creation-Date: 2026-12-16T18:21:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: yourstoryz\n"
@@ -41,7 +41,7 @@ msgstr ""
 #: src/Admin/Menu.php:46
 #: src/Admin/Menu.php:47
 #: templates/admin/settings.php:69
-#: blocks/latest-stories/editor.js:103
+#: blocks/latest-stories/editor.js:169
 #: blocks/selected-story/editor.js:103
 msgid "Settings"
 msgstr ""
@@ -254,12 +254,12 @@ msgstr ""
 msgid "Shows the stories of one department in a grid."
 msgstr ""
 
-#: src/Frontend/LatestStoriesBlock.php:72
-#: src/Frontend/ReelsBlock.php:71
+#: src/Frontend/LatestStoriesBlock.php:78
+#: src/Frontend/ReelsBlock.php:77
 msgid "There are no stories yet."
 msgstr ""
 
-#: src/Frontend/LatestStoriesBlock.php:85
+#: src/Frontend/LatestStoriesBlock.php:91
 #: templates/parts/reels.php:25
 msgid "View all stories"
 msgstr ""
@@ -280,6 +280,8 @@ msgstr ""
 #: src/PostType.php:114
 #: templates/parts/story-article.php:32
 #: templates/parts/story-related.php:21
+#: blocks/latest-stories/editor.js:113
+#: blocks/reels/editor.js:126
 msgid "All stories"
 msgstr ""
 
@@ -321,26 +323,26 @@ msgid "Story %1$d: %2$s"
 msgstr ""
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:154
-#: src/Import/Importer.php:174
+#: src/Import/Importer.php:158
+#: src/Import/Importer.php:178
 #, php-format
 msgid "Story %1$d (%2$s): %3$s"
 msgstr ""
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:165
+#: src/Import/Importer.php:169
 #, php-format
 msgid "Story %1$d (%2$s): tags not saved: %3$s"
 msgstr ""
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:188
+#: src/Import/Importer.php:191
 #, php-format
 msgid "Story %1$d (%2$s): department not saved: %3$s"
 msgstr ""
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:214
+#: src/Import/Importer.php:217
 #, php-format
 msgid "Story %1$d (%2$s): thumbnail not downloaded: %3$s"
 msgstr ""
@@ -876,66 +878,81 @@ msgstr ""
 msgid "YourStoryz is missing its dependencies; run composer install."
 msgstr ""
 
-#: blocks/latest-stories/editor.js:77
-#: blocks/reels/editor.js:77
+#: blocks/latest-stories/editor.js:78
+#: blocks/reels/editor.js:78
 msgid "All tags"
 msgstr ""
 
-#: blocks/latest-stories/editor.js:80
-#: blocks/reels/editor.js:80
+#: blocks/latest-stories/editor.js:81
+#: blocks/reels/editor.js:81
 msgid "Tag"
 msgstr ""
 
-#: blocks/latest-stories/editor.js:105
+#: blocks/latest-stories/editor.js:116
+#: blocks/reels/editor.js:129
+msgid "The company's own stories"
+msgstr ""
+
+#: blocks/latest-stories/editor.js:136
+#: blocks/reels/editor.js:149
+msgid "Stories from"
+msgstr ""
+
+#: blocks/latest-stories/editor.js:137
+#: blocks/reels/editor.js:150
+msgid "Only the company's own stories, or only those of one department."
+msgstr ""
+
+#: blocks/latest-stories/editor.js:171
 msgid "Number of stories"
 msgstr ""
 
-#: blocks/latest-stories/editor.js:114
+#: blocks/latest-stories/editor.js:180
 msgid "Columns"
 msgstr ""
 
-#: blocks/latest-stories/editor.js:129
-#: blocks/reels/editor.js:141
+#: blocks/latest-stories/editor.js:200
+#: blocks/reels/editor.js:212
 msgid "Show link to all stories"
 msgstr ""
 
-#: blocks/reels/editor.js:116
+#: blocks/reels/editor.js:182
 msgid "Content"
 msgstr ""
 
-#: blocks/reels/editor.js:118
+#: blocks/reels/editor.js:184
 msgid "Number of reels"
 msgstr ""
 
-#: blocks/reels/editor.js:135
+#: blocks/reels/editor.js:206
 msgid "Show tag filter"
 msgstr ""
 
-#: blocks/reels/editor.js:136
+#: blocks/reels/editor.js:207
 msgid "Buttons above the row to filter by topic."
 msgstr ""
 
-#: blocks/reels/editor.js:146
+#: blocks/reels/editor.js:217
 msgid "Playback"
 msgstr ""
 
-#: blocks/reels/editor.js:150
+#: blocks/reels/editor.js:221
 msgid "Silent preview"
 msgstr ""
 
-#: blocks/reels/editor.js:151
+#: blocks/reels/editor.js:222
 msgid "Plays on hover, or on mobile when the reel is in view. Off with reduced motion."
 msgstr ""
 
-#: blocks/reels/editor.js:156
+#: blocks/reels/editor.js:227
 msgid "Open in player"
 msgstr ""
 
-#: blocks/reels/editor.js:157
+#: blocks/reels/editor.js:228
 msgid "Off: a click goes straight to the story page."
 msgstr ""
 
-#: blocks/reels/editor.js:171
+#: blocks/reels/editor.js:242
 msgid "Server-side render in the editor; the player opens only on the frontend."
 msgstr ""
 
@@ -974,7 +991,7 @@ msgstr ""
 
 #: blocks/latest-stories/block.json
 msgctxt "block description"
-msgid "Shows the newest stories in a grid, optionally for one tag."
+msgid "Shows the newest stories in a grid, optionally for one tag or one department."
 msgstr ""
 
 #: blocks/reels/block.json

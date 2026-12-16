@@ -64,6 +64,12 @@ final class LatestStoriesBlock
             $queryArgs['tag'] = $tag;
         }
 
+        $taxQuery = StoriesFrom::taxQuery($attributes);
+
+        if ($taxQuery !== []) {
+            $queryArgs['tax_query'] = $taxQuery;
+        }
+
         $stories = (new WP_Query($queryArgs))->posts;
 
         ob_start();
@@ -79,7 +85,7 @@ final class LatestStoriesBlock
             wp_enqueue_style(Assets::HANDLE);
         }
 
-        $archiveLink = $showArchiveLink ? get_post_type_archive_link(PostType::NAME) : false;
+        $archiveLink = $showArchiveLink ? StoriesFrom::archiveLink($attributes) : false;
 
         if ($archiveLink !== false) {
             echo '<p class="ys:mt-6"><a href="'.esc_url($archiveLink).'">'.esc_html__('View all stories', 'yourstoryz').'</a></p>';

@@ -41,7 +41,7 @@ msgstr "Du bist leider nicht berechtigt, auf diese Seite zuzugreifen."
 #: src/Admin/Menu.php:46
 #: src/Admin/Menu.php:47
 #: templates/admin/settings.php:69
-#: blocks/latest-stories/editor.js:103
+#: blocks/latest-stories/editor.js:169
 #: blocks/selected-story/editor.js:103
 msgid "Settings"
 msgstr "Einstellungen"
@@ -228,12 +228,12 @@ msgstr "Story-Übersicht"
 msgid "Shows all stories in a grid."
 msgstr "Zeigt alle Stories in einem Raster."
 
-#: src/Frontend/LatestStoriesBlock.php:72
-#: src/Frontend/ReelsBlock.php:71
+#: src/Frontend/LatestStoriesBlock.php:78
+#: src/Frontend/ReelsBlock.php:77
 msgid "There are no stories yet."
 msgstr "Es gibt noch keine Stories."
 
-#: src/Frontend/LatestStoriesBlock.php:85
+#: src/Frontend/LatestStoriesBlock.php:91
 #: templates/parts/reels.php:25
 msgid "View all stories"
 msgstr "Alle Stories ansehen"
@@ -289,20 +289,20 @@ msgid "Story %1$d: %2$s"
 msgstr "Story %1$d: %2$s"
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:154
-#: src/Import/Importer.php:174
+#: src/Import/Importer.php:158
+#: src/Import/Importer.php:178
 #, php-format
 msgid "Story %1$d (%2$s): %3$s"
 msgstr "Story %1$d (%2$s): %3$s"
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:165
+#: src/Import/Importer.php:169
 #, php-format
 msgid "Story %1$d (%2$s): tags not saved: %3$s"
 msgstr "Story %1$d (%2$s): Schlagwörter nicht gespeichert: %3$s"
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:214
+#: src/Import/Importer.php:217
 #, php-format
 msgid "Story %1$d (%2$s): thumbnail not downloaded: %3$s"
 msgstr "Story %1$d (%2$s): Vorschaubild nicht heruntergeladen: %3$s"
@@ -339,6 +339,8 @@ msgstr "Keine Stories im Papierkorb gefunden"
 #: src/PostType.php:114
 #: templates/parts/story-article.php:32
 #: templates/parts/story-related.php:21
+#: blocks/latest-stories/editor.js:113
+#: blocks/reels/editor.js:126
 msgid "All stories"
 msgstr "Alle Stories"
 
@@ -711,26 +713,26 @@ msgstr "YourStoryz benötigt PHP 8.3 oder höher und wurde nicht geladen."
 msgid "YourStoryz is missing its dependencies; run composer install."
 msgstr "Bei YourStoryz fehlen Abhängigkeiten; führe composer install aus."
 
-#: blocks/latest-stories/editor.js:77
-#: blocks/reels/editor.js:77
+#: blocks/latest-stories/editor.js:78
+#: blocks/reels/editor.js:78
 msgid "All tags"
 msgstr "Alle Schlagwörter"
 
-#: blocks/latest-stories/editor.js:105
+#: blocks/latest-stories/editor.js:171
 msgid "Number of stories"
 msgstr "Anzahl der Stories"
 
-#: blocks/latest-stories/editor.js:114
+#: blocks/latest-stories/editor.js:180
 msgid "Columns"
 msgstr "Spalten"
 
-#: blocks/latest-stories/editor.js:80
-#: blocks/reels/editor.js:80
+#: blocks/latest-stories/editor.js:81
+#: blocks/reels/editor.js:81
 msgid "Tag"
 msgstr "Schlagwort"
 
-#: blocks/latest-stories/editor.js:129
-#: blocks/reels/editor.js:141
+#: blocks/latest-stories/editor.js:200
+#: blocks/reels/editor.js:212
 msgid "Show link to all stories"
 msgstr "Link zu allen Stories anzeigen"
 
@@ -792,43 +794,43 @@ msgstr "Wischen für das nächste Reel"
 msgid "Use the arrow keys to browse and Escape to close"
 msgstr "Mit den Pfeiltasten blättern, mit Esc schließen"
 
-#: blocks/reels/editor.js:116
+#: blocks/reels/editor.js:182
 msgid "Content"
 msgstr "Inhalt"
 
-#: blocks/reels/editor.js:118
+#: blocks/reels/editor.js:184
 msgid "Number of reels"
 msgstr "Anzahl der Reels"
 
-#: blocks/reels/editor.js:135
+#: blocks/reels/editor.js:206
 msgid "Show tag filter"
 msgstr "Tag-Filter anzeigen"
 
-#: blocks/reels/editor.js:136
+#: blocks/reels/editor.js:207
 msgid "Buttons above the row to filter by topic."
 msgstr "Schaltflächen über der Reihe, um nach Thema zu filtern."
 
-#: blocks/reels/editor.js:146
+#: blocks/reels/editor.js:217
 msgid "Playback"
 msgstr "Wiedergabe"
 
-#: blocks/reels/editor.js:150
+#: blocks/reels/editor.js:221
 msgid "Silent preview"
 msgstr "Stille Vorschau"
 
-#: blocks/reels/editor.js:151
+#: blocks/reels/editor.js:222
 msgid "Plays on hover, or on mobile when the reel is in view. Off with reduced motion."
 msgstr "Spielt beim Darüberfahren, auf Mobilgeräten wenn das Reel im Bild ist. Aus bei reduzierter Bewegung."
 
-#: blocks/reels/editor.js:156
+#: blocks/reels/editor.js:227
 msgid "Open in player"
 msgstr "Im Player öffnen"
 
-#: blocks/reels/editor.js:157
+#: blocks/reels/editor.js:228
 msgid "Off: a click goes straight to the story page."
 msgstr "Aus: Ein Klick führt direkt zur Story-Seite."
 
-#: blocks/reels/editor.js:171
+#: blocks/reels/editor.js:242
 msgid "Server-side render in the editor; the player opens only on the frontend."
 msgstr "Serverseitiges Rendering im Editor; der Player öffnet nur im Frontend."
 
@@ -884,11 +886,6 @@ msgstr "Zeigt die Story der aktuellen Seite mit ähnlichen Stories darunter. Fü
 msgctxt "block title"
 msgid "Latest stories"
 msgstr "Neueste Stories"
-
-#: blocks/latest-stories/block.json
-msgctxt "block description"
-msgid "Shows the newest stories in a grid, optionally for one tag."
-msgstr "Zeigt die neuesten Stories in einem Raster, optional für ein Schlagwort."
 
 #: blocks/selected-story/block.json
 msgctxt "block title"
@@ -976,7 +973,7 @@ msgid "Shows the stories of one department in a grid."
 msgstr "Zeigt die Stories einer Abteilung in einem Raster."
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:188
+#: src/Import/Importer.php:191
 #, php-format
 msgid "Story %1$d (%2$s): department not saved: %3$s"
 msgstr "Story %1$d (%2$s): Abteilung nicht gespeichert: %3$s"
@@ -1016,3 +1013,23 @@ msgstr "Keine Abteilungen gefunden"
 #: src/PostType.php:93
 msgid "Go to departments"
 msgstr "Zu den Abteilungen"
+
+#: blocks/latest-stories/editor.js:116
+#: blocks/reels/editor.js:129
+msgid "The company's own stories"
+msgstr "Eigene Stories des Unternehmens"
+
+#: blocks/latest-stories/editor.js:136
+#: blocks/reels/editor.js:149
+msgid "Stories from"
+msgstr "Stories von"
+
+#: blocks/latest-stories/editor.js:137
+#: blocks/reels/editor.js:150
+msgid "Only the company's own stories, or only those of one department."
+msgstr "Nur die eigenen Stories des Unternehmens oder nur die einer Abteilung."
+
+#: blocks/latest-stories/block.json
+msgctxt "block description"
+msgid "Shows the newest stories in a grid, optionally for one tag or one department."
+msgstr "Zeigt die neuesten Stories in einem Raster, optional für ein Schlagwort oder eine Abteilung."

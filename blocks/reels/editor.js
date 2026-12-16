@@ -11,6 +11,7 @@
 	var RangeControl = wp.components.RangeControl;
 	var ComboboxControl = wp.components.ComboboxControl;
 	var ToggleControl = wp.components.ToggleControl;
+	var SelectControl = wp.components.SelectControl;
 	var ServerSideRender = wp.serverSideRender;
 
 	function toOption( tag ) {
@@ -100,6 +101,71 @@
 		} );
 	}
 
+	function StoriesFromPicker( props ) {
+		var departmentsState = useState( [] );
+		var departments = departmentsState[ 0 ];
+		var setDepartments = departmentsState[ 1 ];
+
+		useEffect( function () {
+			wp.apiFetch( {
+				path: '/wp/v2/yourstoryz_department?per_page=100&orderby=name&_fields=slug,name',
+			} )
+				.then( function ( terms ) {
+					setDepartments( terms.map( toOption ) );
+				} )
+				.catch( function () {
+					setDepartments( [] );
+				} );
+		}, [] );
+
+		var value =
+			props.storiesFrom === 'department'
+				? 'department:' + props.department
+				: props.storiesFrom;
+		var options = [
+			{ value: 'all', label: __( 'All stories', 'yourstoryz' ) },
+			{
+				value: 'company',
+				label: __( "The company's own stories", 'yourstoryz' ),
+			},
+		].concat(
+			departments.map( function ( department ) {
+				return {
+					value: 'department:' + department.value,
+					label: department.label,
+				};
+			} )
+		);
+
+		if (
+			! options.some( function ( option ) {
+				return option.value === value;
+			} )
+		) {
+			options.push( { value: value, label: props.department } );
+		}
+
+		return el( SelectControl, {
+			label: __( 'Stories from', 'yourstoryz' ),
+			help: __(
+				"Only the company's own stories, or only those of one department.",
+				'yourstoryz'
+			),
+			value: value,
+			options: options,
+			onChange: function ( selected ) {
+				var isDepartment = selected.indexOf( 'department:' ) === 0;
+
+				props.onChange( {
+					storiesFrom: isDepartment ? 'department' : selected,
+					department: isDepartment
+						? selected.slice( 'department:'.length )
+						: '',
+				} );
+			},
+		} );
+	}
+
 	wp.blocks.registerBlockType( 'yourstoryz/reels', {
 		edit: function ( props ) {
 			var attributes = props.attributes;
@@ -128,6 +194,11 @@
 							onChange: function ( value ) {
 								setAttributes( { tag: value } );
 							},
+						} ),
+						el( StoriesFromPicker, {
+							storiesFrom: attributes.storiesFrom,
+							department: attributes.department,
+							onChange: setAttributes,
 						} ),
 						toggle(
 							props,

@@ -60,6 +60,16 @@ it('passes only the attributes that were set', function () {
     expect(yourstoryzRenderedBlock()['attrs'])->toBe(['columns' => 2]);
 });
 
+it('maps from and department to the stories from setting, the department first', function (array $attributes, array $expected) {
+    (new Shortcodes)->stories($attributes);
+
+    expect(yourstoryzRenderedBlock()['attrs'])->toBe($expected);
+})->with([
+    'company' => [['from' => 'company'], ['storiesFrom' => 'company']],
+    'department' => [['department' => 'ibc-2025'], ['storiesFrom' => 'department', 'department' => 'ibc-2025']],
+    'both' => [['from' => 'company', 'department' => 'ibc-2025'], ['storiesFrom' => 'department', 'department' => 'ibc-2025']],
+]);
+
 it('passes out of range numbers to the block for clamping', function () {
     (new Shortcodes)->stories(['count' => '99', 'columns' => '-2']);
 
