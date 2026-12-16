@@ -14,7 +14,7 @@ Imports the video stories from your YourStoryz account and shows them on your si
 The YourStoryz plugin connects your WordPress site to your YourStoryz account.
 
 * Settings page to store your API token and test the connection.
-* Choose the source: a company and, optionally, a department.
+* Choose the source: a company's own stories, the stories of all or selected departments, or both. A site can also show only one department, for example an event.
 * Preview page that lists the video stories of the selected source (read-only).
 * Import: stories are imported as posts of the `yourstoryz_story` post type, on a schedule via WP-Cron (switch it on or off and pick hourly, twice daily, daily or weekly) or on demand with the "Import now" button. Choose whether imported stories become drafts or are published immediately.
 * One post per story, in the language of your site: the story's news text in that language, otherwise the English one, otherwise its only news text. A story without such a text gets its own title and description, labelled English. The story's other news texts follow below it in the same post, each under its own title.

@@ -16,15 +16,18 @@ final class StoryCatalog
     /**
      * Part of the transient key. Raise it when the cached payload changes shape, so older rows are ignored.
      */
-    private const CACHE_VERSION = 2;
+    private const CACHE_VERSION = 3;
 
     public function __construct(
         private readonly GatewayProvider $gateways,
+        private readonly SourceSettings $sourceSettings,
         private readonly StoryMapper $mapper = new StoryMapper,
     ) {}
 
     /**
-     * Caches the raw API payload (plain arrays), not mapped objects: serialized objects break when their class changes.
+     * Fetches the company's own stories and those of each chosen department; a department that no longer exists is
+     * skipped. Caches the raw API payload (plain arrays), not mapped objects: serialized objects break when their class
+     * changes. Each set keeps the department it came from, null for the company's own stories.
      *
      * @return array{stories: list<SourceStory>, skipped: int}
      *
@@ -33,32 +36,63 @@ final class StoryCatalog
     public function load(Source $source): array
     {
         $key = $this->key($source);
-        $raw = get_transient($key);
+        $sets = get_transient($key);
 
-        if (! is_array($raw)) {
-            $raw = $this->gateways->gateway()->stories($source);
+        if (! is_array($sets)) {
+            $gateway = $this->gateways->gateway();
+            $departments = match ($source->departments) {
+                Source::DEPARTMENTS_ALL => $this->sourceSettings->departments($source->companyId),
+                Source::DEPARTMENTS_SELECTED => array_filter(
+                    $this->sourceSettings->departments($source->companyId),
+                    fn (array $department): bool => in_array($department['id'], $source->departmentIds, true),
+                ),
+                default => [],
+            };
 
-            set_transient($key, $raw, self::TTL);
+            $sets = $source->includeCompany ? [['department' => null, 'stories' => $gateway->companyStories($source->companyId)]] : [];
+
+            foreach ($departments as $department) {
+                $sets[] = ['department' => $department, 'stories' => $gateway->departmentStories($department['id'])];
+            }
+
+            set_transient($key, $sets, self::TTL);
         }
 
-        $stories = array_values(array_filter(array_map($this->mapper->map(...), $raw)));
+        $stories = [];
+        $skipped = 0;
 
-        return ['stories' => $stories, 'skipped' => count($raw) - count($stories)];
+        foreach ($sets as $set) {
+            foreach ($set['stories'] as $rawStory) {
+                $story = $this->mapper->map($rawStory, $set['department']);
+
+                if ($story === null) {
+                    $skipped++;
+                } else {
+                    $stories[$story->id] ??= $story;
+                }
+            }
+        }
+
+        return ['stories' => array_values($stories), 'skipped' => $skipped];
     }
 
+    /**
+     * Also drops the cached department list, so a department added in YourStoryz is fetched with "all departments".
+     */
     public function refresh(Source $source): void
     {
         delete_transient($this->key($source));
+        $this->sourceSettings->refreshDepartments($source->companyId);
     }
 
     private function key(Source $source): string
     {
         return sprintf(
-            'yourstoryz_stories_v%d_%s_%d_%d',
+            'yourstoryz_stories_v%d_%s_%d_%s',
             self::CACHE_VERSION,
             $this->gateways->tokenHash(),
             $source->companyId,
-            $source->departmentId ?? 0,
+            substr(md5(serialize([$source->includeCompany, $source->departments, $source->departmentIds])), 0, 8),
         );
     }
 }

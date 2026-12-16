@@ -2,13 +2,15 @@
 
 Connects a WordPress site to a YourStoryz account. Admin menu **YourStoryz**:
 
-- **Settings**: API token, connection test, source (company and optional department).
+- **Settings**: API token, connection test, source (a company's own stories and none, all or selected departments).
 - **Preview**: read-only list of the video stories of the selected source, plus the **Import now** button.
 - **All stories**: the imported stories (post type `yourstoryz_story`, public at `/stories/`).
 
 The **Autoplay** setting (off by default) makes the story video start by itself, muted and inline, in the classic template and the `yourstoryz/video` block.
 
 Stories are imported daily by WP-Cron (`yourstoryz_import`) or on demand. Existing posts are never overwritten and permanently deleted stories are not re-imported.
+
+The API keeps a company's stories and its departments' stories apart: `companies/{id}/stories` returns only the company's own stories. `yourstoryz_source` therefore holds `company_id`, `include_company`, `departments` (`none`, `all` or `selected`) and `department_ids`, and `StoryCatalog` fetches each endpoint and remembers which department a story came from. A source saved by 2.3 or earlier (`company_id` plus an optional `department_id`) is read as the company's own stories, or as only that department.
 
 Each story becomes one post. `PostPlanner` takes the news text in the site language (`get_locale()`), else the English one, else the only news text; without one the post gets the story's title and description, labelled English. The other news texts follow below it, each as a separator plus a `section.ys-translation` group block with the text's title as heading (`MarkdownToBlocks::translation()`). A story that already has a post is skipped, also when versions up to 2.3 gave it one post per language, and `yourstoryz_deleted_stories` holds story ids (older `id|lang` entries count for their whole story).
 

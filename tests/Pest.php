@@ -116,3 +116,19 @@ function yourstoryzCaptureBlockRegistrations(): ArrayObject
 
     return $registrations;
 }
+
+function storyFixtures(): array
+{
+    return json_decode(file_get_contents(__DIR__.'/Fixtures/stories.json'), true);
+}
+
+function storyFixture(int $id): array
+{
+    foreach (storyFixtures() as $story) {
+        if ($story['id'] === $id) {
+            return $story;
+        }
+    }
+
+    throw new RuntimeException("Fixture {$id} missing");
+}
