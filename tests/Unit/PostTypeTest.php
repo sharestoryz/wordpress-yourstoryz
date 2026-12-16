@@ -70,7 +70,11 @@ it('registers the story type with the expected arguments', function () {
         ->and($args['public'])->toBeTrue()
         ->and($args['has_archive'])->toBeTrue()
         ->and($args['show_in_rest'])->toBeTrue()
-        ->and($args['show_in_menu'])->toBe('yourstoryz')
+        ->and($args['show_in_menu'])->toBeTrue()
+        ->and($args['menu_position'])->toBe(6)
+        ->and($args['menu_icon'])->toBe('dashicons-format-video')
+        ->and($args['capabilities'])->toBe(['create_posts' => 'do_not_allow'])
+        ->and($args['map_meta_cap'])->toBeTrue()
         ->and($args['rewrite'])->toBe(['slug' => 'stories'])
         ->and($args['supports'])->toBe(['title', 'editor', 'excerpt', 'thumbnail'])
         ->and($args['labels']['name'])->toBe('Stories');

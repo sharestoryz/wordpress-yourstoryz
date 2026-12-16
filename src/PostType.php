@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace YourStoryz;
 
 use WP_Query;
-use YourStoryz\Admin\Menu;
 
 final class PostType
 {
@@ -75,6 +74,9 @@ final class PostType
     /**
      * Registers the department taxonomy first: rewrite rules are matched in registration order, and the story's
      * attachment rule (<slug>/<story>/<attachment>/) would otherwise claim /<slug>/department/<department>/.
+     *
+     * Stories come only from the import, so nobody may create one. Passing capabilities switches map_meta_cap off
+     * unless it is set, and then nobody could edit a story either.
      */
     public function registerPostType(): void
     {
@@ -117,7 +119,11 @@ final class PostType
             'public' => true,
             'has_archive' => true,
             'show_in_rest' => true,
-            'show_in_menu' => Menu::SLUG,
+            'show_in_menu' => true,
+            'menu_position' => 6,
+            'menu_icon' => 'dashicons-format-video',
+            'capabilities' => ['create_posts' => 'do_not_allow'],
+            'map_meta_cap' => true,
             'rewrite' => ['slug' => $this->settings->slug()],
             'supports' => ['title', 'editor', 'excerpt', 'thumbnail'],
             'taxonomies' => ['post_tag', self::DEPARTMENT],

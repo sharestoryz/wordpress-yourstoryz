@@ -1,10 +1,12 @@
 # YourStoryz WordPress plugin
 
-Connects a WordPress site to a YourStoryz account. Admin menu **YourStoryz**:
+Connects a WordPress site to a YourStoryz account.
 
-- **Settings**: API token, connection test, source (a company's own stories and none, all or selected departments).
-- **Preview**: read-only list of the video stories of the selected source, plus the **Import now** button.
-- **All stories**: the imported stories (post type `yourstoryz_story`, public at `/stories/`).
+- Admin menu **Stories**, below Posts: the imported stories (post type `yourstoryz_story`, public at `/stories/`), with
+  their **Tags** and **Departments**. Stories come only from the import: nobody can add one by hand.
+- Admin menu **YourStoryz**, for administrators:
+  - **Settings**: API token, connection test, source (a company's own stories and none, all or selected departments).
+  - **Preview**: read-only list of the video stories of the selected source, plus the **Import now** button.
 
 The **Autoplay** setting (off by default) makes the story video start by itself, muted and inline, in the classic template and the `yourstoryz/video` block.
 
