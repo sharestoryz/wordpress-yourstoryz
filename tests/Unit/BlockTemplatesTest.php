@@ -30,7 +30,7 @@ it('hooks the registration and the content fallback', function () {
     yourstoryzBlockTemplates(true)->register();
 });
 
-it('registers both templates on a block theme with support', function () {
+it('registers the story and department templates on a block theme with support', function () {
     yourstoryzBlockContext(true, false, false, false);
 
     yourstoryzBlockTemplates(true)->registerTemplates();
@@ -38,7 +38,9 @@ it('registers both templates on a block theme with support', function () {
     expect(array_keys($GLOBALS['yourstoryz_wp']['registered']))->toBe([
         'yourstoryz//single-yourstoryz_story',
         'yourstoryz//archive-yourstoryz_story',
+        'yourstoryz//taxonomy-yourstoryz_department',
     ]);
+    expect($GLOBALS['yourstoryz_wp']['registered']['yourstoryz//taxonomy-yourstoryz_department']['content'])->toContain('wp:yourstoryz/all-stories /');
     expect($GLOBALS['yourstoryz_wp']['registered']['yourstoryz//single-yourstoryz_story']['content'])->toContain('wp:yourstoryz/current-story /');
     expect($GLOBALS['yourstoryz_wp']['registered']['yourstoryz//archive-yourstoryz_story']['content'])->toContain('wp:yourstoryz/all-stories /');
 });

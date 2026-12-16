@@ -66,6 +66,13 @@ it('falls back to the plugin template for the archive', function () {
     expect(yourstoryzLoader()->filter('/theme/index.php'))->toBe('/plugin/templates/archive-story.php');
 });
 
+it('uses the archive template for a department page', function () {
+    yourstoryzWpState(['block_theme' => false, 'department' => true]);
+    Functions\when('locate_template')->justReturn('');
+
+    expect(yourstoryzLoader()->filter('/theme/taxonomy.php'))->toBe('/plugin/templates/archive-story.php');
+});
+
 it('loads parts with args, theme override first', function () {
     Functions\when('locate_template')->alias(fn (array $templates): string => $templates === ['yourstoryz/parts/story-card.php'] ? '' : 'wrong');
     $loaded = [];

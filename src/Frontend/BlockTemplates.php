@@ -37,6 +37,12 @@ final class BlockTemplates
             'description' => __('Shows all stories in a grid.', 'yourstoryz'),
             'content' => $this->markup('archive-'.PostType::NAME),
         ]);
+
+        register_block_template('yourstoryz//taxonomy-'.PostType::DEPARTMENT, [
+            'title' => __('Department stories', 'yourstoryz'),
+            'description' => __('Shows the stories of one department in a grid.', 'yourstoryz'),
+            'content' => $this->markup('archive-'.PostType::NAME),
+        ]);
     }
 
     public function prependVideo(string $content): string

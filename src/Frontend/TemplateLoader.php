@@ -33,7 +33,7 @@ final class TemplateLoader
             return $this->resolve(self::SINGLE);
         }
 
-        if (is_post_type_archive(PostType::NAME)) {
+        if (PostType::isArchive()) {
             return $this->resolve(self::ARCHIVE);
         }
 

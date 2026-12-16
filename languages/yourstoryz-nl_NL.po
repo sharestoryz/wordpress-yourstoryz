@@ -246,14 +246,14 @@ msgstr "Deze story bestaat niet of is niet gepubliceerd."
 msgid "This story is password protected."
 msgstr "Deze story is met een wachtwoord beveiligd."
 
-#: src/PostType.php:66
+#: src/PostType.php:106
 #: blocks/selected-story/editor.js:77
 msgid "Story"
 msgstr "Story"
 
 #: src/Frontend/StoryPage.php:117
-#: src/PostType.php:65
-#: src/PostType.php:75
+#: src/PostType.php:105
+#: src/PostType.php:115
 msgid "Stories"
 msgstr "Stories"
 
@@ -283,60 +283,60 @@ msgid "Play video"
 msgstr "Video afspelen"
 
 #. translators: 1: Story ID, 2: Error message.
-#: src/Import/Importer.php:97
+#: src/Import/Importer.php:99
 #, php-format
 msgid "Story %1$d: %2$s"
 msgstr "Story %1$d: %2$s"
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:148
-#: src/Import/Importer.php:164
+#: src/Import/Importer.php:154
+#: src/Import/Importer.php:174
 #, php-format
 msgid "Story %1$d (%2$s): %3$s"
 msgstr "Story %1$d (%2$s): %3$s"
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:159
+#: src/Import/Importer.php:165
 #, php-format
 msgid "Story %1$d (%2$s): tags not saved: %3$s"
 msgstr "Story %1$d (%2$s): tags niet opgeslagen: %3$s"
 
 #. translators: 1: Story ID, 2: Language code, 3: Error message.
-#: src/Import/Importer.php:186
+#: src/Import/Importer.php:214
 #, php-format
 msgid "Story %1$d (%2$s): thumbnail not downloaded: %3$s"
 msgstr "Story %1$d (%2$s): thumbnail niet opgehaald: %3$s"
 
-#: src/PostType.php:67
+#: src/PostType.php:107
 msgid "Add new story"
 msgstr "Nieuwe story toevoegen"
 
-#: src/PostType.php:68
+#: src/PostType.php:108
 msgid "Edit story"
 msgstr "Story bewerken"
 
-#: src/PostType.php:69
+#: src/PostType.php:109
 msgid "New story"
 msgstr "Nieuwe story"
 
-#: src/PostType.php:70
+#: src/PostType.php:110
 msgid "View story"
 msgstr "Story bekijken"
 
-#: src/PostType.php:71
+#: src/PostType.php:111
 msgid "Search stories"
 msgstr "Stories zoeken"
 
-#: src/PostType.php:72
+#: src/PostType.php:112
 msgid "No stories found"
 msgstr "Geen stories gevonden"
 
-#: src/PostType.php:73
+#: src/PostType.php:113
 msgid "No stories found in Trash"
 msgstr "Geen stories gevonden in de prullenbak"
 
 #: src/Frontend/StoryPage.php:59
-#: src/PostType.php:74
+#: src/PostType.php:114
 #: templates/parts/story-article.php:32
 #: templates/parts/story-related.php:21
 msgid "All stories"
@@ -591,6 +591,7 @@ msgid "The departments load as soon as you choose."
 msgstr "De afdelingen laden direct na het kiezen."
 
 #: src/Admin/PreviewPage.php:138
+#: src/PostType.php:84
 msgid "Department"
 msgstr "Afdeling"
 
@@ -940,6 +941,8 @@ msgstr "Eigen stories van de company importeren"
 msgid "Stories posted on the company itself, not in one of its departments."
 msgstr "Stories die op de company zelf staan, niet in een van de afdelingen."
 
+#: src/PostType.php:83
+#: src/PostType.php:94
 #: templates/admin/settings.php:219
 msgid "Departments"
 msgstr "Afdelingen"
@@ -963,3 +966,53 @@ msgstr "Gekozen afdelingen"
 #: templates/admin/settings.php:238
 msgid "This company has no departments."
 msgstr "Deze company heeft geen afdelingen."
+
+#: src/Frontend/BlockTemplates.php:42
+msgid "Department stories"
+msgstr "Stories van een afdeling"
+
+#: src/Frontend/BlockTemplates.php:43
+msgid "Shows the stories of one department in a grid."
+msgstr "Toont de stories van één afdeling in een raster."
+
+#. translators: 1: Story ID, 2: Language code, 3: Error message.
+#: src/Import/Importer.php:188
+#, php-format
+msgid "Story %1$d (%2$s): department not saved: %3$s"
+msgstr "Story %1$d (%2$s): afdeling niet opgeslagen: %3$s"
+
+#: src/PostType.php:85
+msgid "Search departments"
+msgstr "Afdelingen zoeken"
+
+#: src/PostType.php:86
+msgid "All departments"
+msgstr "Alle afdelingen"
+
+#: src/PostType.php:87
+msgid "Edit department"
+msgstr "Afdeling bewerken"
+
+#: src/PostType.php:88
+msgid "View department"
+msgstr "Afdeling bekijken"
+
+#: src/PostType.php:89
+msgid "Update department"
+msgstr "Afdeling bijwerken"
+
+#: src/PostType.php:90
+msgid "Add new department"
+msgstr "Nieuwe afdeling toevoegen"
+
+#: src/PostType.php:91
+msgid "New department name"
+msgstr "Naam nieuwe afdeling"
+
+#: src/PostType.php:92
+msgid "No departments found"
+msgstr "Geen afdelingen gevonden"
+
+#: src/PostType.php:93
+msgid "Go to departments"
+msgstr "Naar afdelingen"

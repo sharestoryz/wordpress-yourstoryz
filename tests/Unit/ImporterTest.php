@@ -6,19 +6,7 @@ use YourStoryz\Api\SourceStory;
 use YourStoryz\Api\SourceVideo;
 use YourStoryz\Import\Importer;
 
-if (! class_exists('WP_Error')) {
-    class WP_Error
-    {
-        public function __construct(public string $code = '', public string $message = '') {}
-
-        public function get_error_message(): string
-        {
-            return $this->message;
-        }
-    }
-}
-
-function importerStory(int $id, int $videoId, array $langs = ['nl']): SourceStory
+function importerStory(int $id, int $videoId, array $langs = ['nl'], ?int $departmentId = null): SourceStory
 {
     $contents = array_map(
         fn (string $lang): SourceContent => new SourceContent($id * 10, $lang, 'news', "Titel {$id} {$lang}", 'Tekst', [], [], '2025-02-01T10:00:00.000000Z'),
@@ -33,6 +21,8 @@ function importerStory(int $id, int $videoId, array $langs = ['nl']): SourceStor
         author: null,
         createdAt: '2025-01-01T00:00:00.000000Z',
         updatedAt: '2025-01-02T00:00:00.000000Z',
+        departmentId: $departmentId,
+        departmentName: $departmentId === null ? '' : 'IBC 2025',
     );
 }
 
@@ -52,6 +42,9 @@ beforeEach(function () {
     $this->failedFlags = [];
     $this->postStatuses = [];
     $this->locale = 'nl_NL';
+    $this->departmentFlags = [];
+    $this->departmentTerms = [];
+    $this->departmentResult = null;
 
     $test = $this;
     $GLOBALS['wpdb'] = new class($test)
@@ -109,17 +102,35 @@ beforeEach(function () {
             return true;
         }
 
+        if ($key === '_ysz_department_id') {
+            $this->departmentFlags[$id] = $value;
+
+            return true;
+        }
+
         $this->attachmentMeta[$id] = [$key, $value];
 
         return true;
     });
-    Functions\when('get_post_meta')->alias(fn (int $id) => $this->failedFlags[$id] ?? '');
+    Functions\when('get_post_meta')->alias(fn (int $id, string $key) => match ($key) {
+        '_ysz_department_id' => $this->departmentFlags[$id] ?? '',
+        default => $this->failedFlags[$id] ?? '',
+    });
     Functions\when('delete_post_meta')->alias(function (int $id) {
         unset($this->failedFlags[$id]);
 
         return true;
     });
     Functions\when('get_post_status')->alias(fn (int $id) => $this->postStatuses[$id] ?? 'publish');
+    Functions\when('sanitize_title')->alias(fn (string $title): string => strtolower(str_replace(' ', '-', $title)));
+    Functions\when('get_terms')->justReturn([]);
+    Functions\when('wp_insert_term')->justReturn(['term_id' => 40, 'term_taxonomy_id' => 41]);
+    Functions\when('add_term_meta')->justReturn(1);
+    Functions\when('wp_set_object_terms')->alias(function (int $postId, array $terms, string $taxonomy) {
+        $this->departmentTerms[$postId] = [$terms, $taxonomy];
+
+        return $this->departmentResult ?? [41];
+    });
     Functions\when('media_sideload_image')->alias(function (string $url, int $postId, string $title, string $return) {
         $this->sideloads[] = [$url, $postId, $return];
 
@@ -418,4 +429,61 @@ it('skips a story whose chosen content id is in the legacy registry', function (
     expect($result->created)->toBe(1)
         ->and($result->skipped)->toBe(1)
         ->and($this->inserted[0]['meta_input']['_ysz_source_id'])->toBe('8');
+});
+
+it('gives a new post from a department its department and remembers that', function () {
+    $result = (new Importer)->import([importerStory(7, 3, ['nl'], 5), importerStory(8, 4)]);
+
+    expect($result->created)->toBe(2)
+        ->and($this->departmentTerms)->toBe([101 => [[40], 'yourstoryz_department']])
+        ->and($this->departmentFlags)->toBe([101 => '5']);
+});
+
+it('gives a post imported before departments existed its department once', function (array $flags, array $expected) {
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
+    $this->departmentFlags = $flags;
+
+    $result = (new Importer)->import([importerStory(7, 3, ['nl'], 5)]);
+
+    expect($result->skipped)->toBe(1)
+        ->and($this->inserted)->toBe([])
+        ->and($this->departmentTerms)->toBe($expected);
+})->with([
+    'not assigned yet' => [[], [55 => [[40], 'yourstoryz_department']]],
+    'assigned before, maybe removed by an editor' => [[55 => '5'], []],
+]);
+
+it('renames the department of a story that is skipped', function () {
+    $this->postRows = [(object) ['post_id' => '55', 'source_id' => '7']];
+    $this->departmentFlags = [55 => '5'];
+    $renamed = [];
+    Functions\when('get_terms')->justReturn([40]);
+    Functions\when('get_term')->alias(function (int $id) {
+        $term = new WP_Term;
+        $term->term_id = $id;
+        $term->name = 'IBC 2024';
+
+        return $term;
+    });
+    Functions\when('wp_update_term')->alias(function (int $id, string $taxonomy, array $arguments) use (&$renamed) {
+        $renamed[] = [$id, $arguments['name']];
+
+        return ['term_id' => $id];
+    });
+
+    (new Importer)->import([importerStory(7, 3, ['nl'], 5)]);
+
+    expect($renamed)->toBe([[40, 'IBC 2025']])
+        ->and($this->departmentTerms)->toBe([]);
+});
+
+it('reports a department that could not be saved, keeps the post and tries again next time', function () {
+    $this->departmentResult = new WP_Error('invalid_taxonomy', 'Invalid taxonomy.');
+
+    $result = (new Importer)->import([importerStory(7, 3, ['nl'], 5)]);
+
+    expect($result->created)->toBe(1)
+        ->and($result->failed)->toBe(0)
+        ->and($result->messages)->toContain('Story 7 (nl): department not saved: Invalid taxonomy.')
+        ->and($this->departmentFlags)->toBe([]);
 });
