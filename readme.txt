@@ -3,8 +3,8 @@ Contributors: concept7
 Tags: api, freemium
 Requires at least: 6.4
 Requires PHP: 8.3
-Tested up to: 7.1
-Stable tag: 2.3.0
+Tested up to: 7.2
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,17 @@ The terms and conditions for the API can be found at https://yourstoryz.com/wp-c
 The privacy policy can be found at https://yourstoryz.com/privacy-policy-cookies/
 
 == Changelog ==
+= 2.4.0 =
+* One post per story, in the language of your site: the story's news text in that language, otherwise the English one, otherwise its only news text. The other news texts follow below it in the same post, each under its own title. This replaces one post per language with a Dutch fallback.
+* A story without news texts gets its own title and description, labelled English.
+* Stories that an earlier version imported per language are not imported again, and posts already imported are not changed.
+* Choose the source: the company's own stories, all departments (including ones added later) or selected departments, or a combination. "Entire company" used to import only the company's own stories, not those of its departments. A source saved by 2.3 keeps importing the same stories.
+* The preview shows the department of each story.
+* Every department gets its own page at `/stories/department/your-department/`, with its own "Department stories" template in block themes. Stories imported earlier get their department at the next import. A renamed department keeps its URL.
+* Latest stories and Reels have a "Stories from" setting: all stories, the company's own stories or one department. With a department, the link to all stories goes to the department's page. The `[yourstoryz_stories]` shortcode takes `from="company"` or `department="your-department"`.
+* Stories have their own admin menu below Posts, with Tags and Departments. Stories can no longer be added by hand: they come only from the import. The YourStoryz menu with Settings and Preview is for administrators only.
+* The new texts are translated into Dutch, German and French.
+
 = 2.3.0 =
 * Clearer block names that say where the stories come from. "Stories overview" (`yourstoryz/stories`) is now "Latest stories" (`yourstoryz/latest-stories`), and "Story" (`yourstoryz/story`) is now "Selected story" (`yourstoryz/selected-story`).
 * The template block "Story page" (`yourstoryz/story-page`) is split into "Current story" (`yourstoryz/current-story`) for the "Single story" template and "All stories" (`yourstoryz/all-stories`) for the "Story overview" template.
@@ -115,6 +126,9 @@ Add horizontal/vertical styling for video embed
 Typo fix
 
 == Upgrade Notice ==
+= 2.4.0 =
+One post per story in your site's language, and departments: choose which to import, give each its own page and show them in Latest stories and Reels. Stories already imported stay as they are.
+
 = 2.3.0 =
 The blocks are renamed. Stories overview, Story and Story page blocks you added yourself show nothing until you replace them with Latest stories, Selected story, Current story or All stories.
 
