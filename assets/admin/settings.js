@@ -42,23 +42,51 @@
     }
 
     var company = document.getElementById('yourstoryz_company_id');
-    var department = document.getElementById('yourstoryz_department_id');
+    var departmentList = form.querySelector('[data-ys-department-list]');
+    var noDepartments = form.querySelector('[data-ys-no-departments]');
     var departmentsHint = form.querySelector('[data-ys-departments-hint]');
     var hintText = departmentsHint ? departmentsHint.textContent : '';
+    var departmentModes = form.querySelectorAll('input[name="yourstoryz_departments"]');
 
-    var setDepartments = function (items) {
-        department.replaceChildren(new Option(config.wholeCompany, ''));
-        items.forEach(function (item) {
-            department.add(new Option(item.name, String(item.id)));
-        });
+    var departmentOptions = function () {
+        return Array.from(departmentList.querySelectorAll('label'));
     };
 
-    if (company && department && config.departmentsUrl) {
+    var setDepartments = function (items) {
+        departmentOptions().forEach(function (option) {
+            option.remove();
+        });
+
+        items.forEach(function (item) {
+            var label = document.createElement('label');
+            var checkbox = document.createElement('input');
+            var name = document.createElement('span');
+
+            checkbox.type = 'checkbox';
+            checkbox.name = 'yourstoryz_department_ids[]';
+            checkbox.value = String(item.id);
+            name.textContent = item.name;
+            label.append(checkbox, name);
+            departmentList.insertBefore(label, noDepartments);
+        });
+
+        noDepartments.hidden = items.length > 0;
+    };
+
+    if (departmentList) {
+        departmentModes.forEach(function (mode) {
+            mode.addEventListener('change', function () {
+                departmentList.hidden = mode.value !== 'selected' || !mode.checked;
+            });
+        });
+    }
+
+    if (company && departmentList && noDepartments && config.departmentsUrl) {
         var loadedCompany = company.value;
 
         company.addEventListener('change', function () {
-            var previousOptions = Array.from(department.options);
-            var previousDepartment = department.value;
+            var previousOptions = departmentOptions();
+            var previousEmpty = noDepartments.hidden;
 
             if (!company.value) {
                 loadedCompany = '';
@@ -67,12 +95,15 @@
                 return;
             }
 
-            department.disabled = true;
+            company.disabled = true;
 
             var restore = function (message) {
                 company.value = loadedCompany;
-                department.replaceChildren.apply(department, previousOptions);
-                department.value = previousDepartment;
+                setDepartments([]);
+                previousOptions.forEach(function (option) {
+                    departmentList.insertBefore(option, noDepartments);
+                });
+                noDepartments.hidden = previousEmpty;
                 departmentsHint.textContent = message;
             };
 
@@ -93,7 +124,7 @@
                     restore(config.departmentsFailed);
                 })
                 .finally(function () {
-                    department.disabled = false;
+                    company.disabled = false;
                 });
         });
     }

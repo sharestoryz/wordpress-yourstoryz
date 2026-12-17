@@ -26,6 +26,8 @@ final class Shortcodes
             'count' => null,
             'columns' => null,
             'tag' => null,
+            'from' => null,
+            'department' => null,
             'archive_link' => null,
         ], (array) $attributes, 'yourstoryz_stories');
 
@@ -41,6 +43,13 @@ final class Shortcodes
 
         if (isset($shortcodeAttributes['tag'])) {
             $blockAttributes['tag'] = (string) $shortcodeAttributes['tag'];
+        }
+
+        if (isset($shortcodeAttributes['department'])) {
+            $blockAttributes['storiesFrom'] = StoriesFrom::DEPARTMENT;
+            $blockAttributes['department'] = (string) $shortcodeAttributes['department'];
+        } elseif (isset($shortcodeAttributes['from'])) {
+            $blockAttributes['storiesFrom'] = (string) $shortcodeAttributes['from'];
         }
 
         if (isset($shortcodeAttributes['archive_link'])) {

@@ -14,27 +14,29 @@ Imports the video stories from your YourStoryz account and shows them on your si
 The YourStoryz plugin connects your WordPress site to your YourStoryz account.
 
 * Settings page to store your API token and test the connection.
-* Choose the source: a company and, optionally, a department.
+* Choose the source: a company's own stories, the stories of all or selected departments, or both. A site can also show only one department, for example an event.
 * Preview page that lists the video stories of the selected source (read-only).
 * Import: stories are imported as posts of the `yourstoryz_story` post type, on a schedule via WP-Cron (switch it on or off and pick hourly, twice daily, daily or weekly) or on demand with the "Import now" button. Choose whether imported stories become drafts or are published immediately.
+* One post per story, in the language of your site: the story's news text in that language, otherwise the English one, otherwise its only news text. A story without such a text gets its own title and description, labelled English. The story's other news texts follow below it in the same post, each under its own title.
 * Stories are shown at `/stories/` (archive) and `/stories/your-story/` (single), with tags and the video embedded.
-* Works with classic and block themes. Classic themes can override the templates by copying them to `{theme}/yourstoryz/single-story.php`, `{theme}/yourstoryz/archive-story.php` and `{theme}/yourstoryz/parts/<name>.php`. Block themes (WordPress 6.7+) can edit the story templates in the site editor with the Current story, All stories and Story video blocks.
+* Every department gets its own page at `/stories/department/your-department/` with the stories of that department. Stories imported earlier get their department at the next import.
+* Works with classic and block themes. Classic themes can override the templates by copying them to `{theme}/yourstoryz/single-story.php`, `{theme}/yourstoryz/archive-story.php` and `{theme}/yourstoryz/parts/<name>.php`. Block themes (WordPress 6.7+) can edit the story templates, including the Department stories template, in the site editor with the Current story, All stories and Story video blocks.
 
 = Blocks and shortcodes =
 All blocks are in the YourStoryz category of the block inserter.
 
-* Block "Latest stories" (`yourstoryz/latest-stories`): the newest stories in a grid. Settings: number of stories (1-24), columns (1-4), an optional tag and a link to all stories.
-* Block "Reels" (`yourstoryz/reels`): portrait stories in a swipeable row; a click opens them in a player. Settings: number of reels (3-20), an optional tag, tag filter buttons, a link to all stories, a muted preview and whether a click opens the player or the story page. Two styles, Standard and Stage, and wide or full width.
+* Block "Latest stories" (`yourstoryz/latest-stories`): the newest stories in a grid. Settings: number of stories (1-24), columns (1-4), an optional tag, stories from (all, only the company's own stories, or one department) and a link to all stories, or to the department's page. Add one block per department to show a row for each department on your homepage.
+* Block "Reels" (`yourstoryz/reels`): portrait stories in a swipeable row; a click opens them in a player. Settings: number of reels (3-20), an optional tag, stories from (all, the company's own stories, or one department), tag filter buttons, a link to all stories, a muted preview and whether a click opens the player or the story page. Two styles, Standard and Stage, and wide or full width.
 * Block "Selected story" (`yourstoryz/selected-story`): one story you choose, with video, title and text.
 * Block "Current story" (`yourstoryz/current-story`): the story of the current page with related stories below it. Used in the "Single story" template.
 * Block "All stories" (`yourstoryz/all-stories`): all stories with a featured story and page links. Used in the "Story overview" template.
 * Block "Story video" (`yourstoryz/video`): the video of the current story, in a story template or a Query Loop of stories.
-* Shortcode `[yourstoryz_stories count="6" columns="3" tag="" archive_link="1"]`: same output as the "Latest stories" block. `tag` is a tag slug; `archive_link` accepts 1, 0, true, false, yes or no.
+* Shortcode `[yourstoryz_stories count="6" columns="3" tag="" from="all" department="" archive_link="1"]`: same output as the "Latest stories" block. `tag` is a tag slug; `from` is `all` or `company` (only the company's own stories); `department` is the slug of a department and shows only its stories; `archive_link` accepts 1, 0, true, false, yes or no.
 * Shortcode `[yourstoryz_story id="123"]`: same output as the "Selected story" block. `id` is the post ID of a published story.
 
 Existing posts are never overwritten by the import, and stories you permanently delete are not imported again.
 
-On uninstall the plugin removes its settings, the import schedule and cached data. Imported story posts and their images stay in your site.
+On uninstall the plugin removes its settings, the import schedule and cached data. Imported story posts, their images and the departments stay in your site.
 
 == Installation ==
 1. Upload the `yourstoryz` folder to `/wp-content/plugins/`.

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace YourStoryz\Api;
 
 use Closure;
-use YourStoryz\Source;
 use YourStoryz\Vendor\Saloon\Exceptions\Request\FatalRequestException;
 use YourStoryz\Vendor\Saloon\Exceptions\Request\RequestException;
 use YourStoryz\Vendor\Saloon\Exceptions\SaloonException;
@@ -58,19 +57,25 @@ final class Gateway
     }
 
     /**
+     * The company's own stories; the stories of its departments are not included.
+     *
      * @return list<array<string, mixed>>
      *
      * @throws ApiException
      */
-    public function stories(Source $source): array
+    public function companyStories(int $companyId): array
     {
-        $response = $this->call(fn (YourStoryz $connector): array => $source->departmentId === null
-            ? $connector->companies()->stories($source->companyId)->json()
-            : $connector->departments()->stories($source->departmentId)->json());
+        return $this->items($this->call(fn (YourStoryz $connector): array => $connector->companies()->stories($companyId)->json()));
+    }
 
-        $items = is_array($response['data'] ?? null) ? $response['data'] : $response;
-
-        return array_values(array_filter($items, 'is_array'));
+    /**
+     * @return list<array<string, mixed>>
+     *
+     * @throws ApiException
+     */
+    public function departmentStories(int $departmentId): array
+    {
+        return $this->items($this->call(fn (YourStoryz $connector): array => $connector->departments()->stories($departmentId)->json()));
     }
 
     /**
@@ -101,15 +106,25 @@ final class Gateway
 
     /**
      * @param  array<mixed>  $response
+     * @return list<array<string, mixed>>
+     */
+    private function items(array $response): array
+    {
+        $items = is_array($response['data'] ?? null) ? $response['data'] : $response;
+
+        return array_values(array_filter($items, 'is_array'));
+    }
+
+    /**
+     * @param  array<mixed>  $response
      * @return list<array{id: int, name: string}>
      */
     private function normalizeList(array $response): array
     {
-        $items = is_array($response['data'] ?? null) ? $response['data'] : $response;
         $list = [];
 
-        foreach ($items as $item) {
-            if (is_array($item) && isset($item['id'])) {
+        foreach ($this->items($response) as $item) {
+            if (isset($item['id'])) {
                 $list[] = ['id' => (int) $item['id'], 'name' => (string) ($item['name'] ?? $item['id'])];
             }
         }

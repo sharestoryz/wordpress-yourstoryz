@@ -16,6 +16,19 @@
       "type": "string",
       "default": ""
     },
+    "storiesFrom": {
+      "type": "string",
+      "enum": [
+        "all",
+        "company",
+        "department"
+      ],
+      "default": "all"
+    },
+    "department": {
+      "type": "string",
+      "default": ""
+    },
     "showTagFilter": {
       "type": "boolean",
       "default": true

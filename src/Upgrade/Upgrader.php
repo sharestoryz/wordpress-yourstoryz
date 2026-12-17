@@ -10,6 +10,7 @@ use YourStoryz\Api\ApiException;
 use YourStoryz\Import\ImportRunner;
 use YourStoryz\Import\LegacyImports;
 use YourStoryz\Settings;
+use YourStoryz\Source;
 use YourStoryz\SourceSettings;
 use YourStoryz\Support\OptionLock;
 
@@ -172,7 +173,7 @@ final class Upgrader
 
     private function migrateSource(): void
     {
-        if ($this->source->get() !== null) {
+        if ($this->source->source() !== null) {
             return;
         }
 
@@ -206,7 +207,9 @@ final class Upgrader
                 $companyId = count($companies) === 1 ? $companies[0]['id'] : null;
             }
 
-            $saved = $companyId !== null && $this->source->save($companyId, $departmentId);
+            $saved = $companyId !== null && $this->source->save($departmentId === null
+                ? new Source($companyId)
+                : new Source($companyId, false, Source::DEPARTMENTS_SELECTED, [$departmentId]));
         } catch (ApiException $exception) {
             if ($exception->isTransient()) {
                 throw $exception;

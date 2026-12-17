@@ -35,7 +35,7 @@ final class Plugin
         $gateways = new GatewayProvider($settings);
         $source = new SourceSettings($gateways);
         $settingsPage = new SettingsPage($settings, $source, $gateways);
-        $catalog = new StoryCatalog($gateways);
+        $catalog = new StoryCatalog($gateways, $source);
         $runner = new ImportRunner($settings, $source, $catalog);
         $previewPage = new PreviewPage($source, $catalog, $runner);
 

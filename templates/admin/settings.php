@@ -13,6 +13,7 @@ use YourStoryz\Admin\Notices;
 use YourStoryz\Admin\PreviewPage;
 use YourStoryz\Admin\SettingsPage;
 use YourStoryz\Settings;
+use YourStoryz\Source;
 
 defined('ABSPATH') || exit;
 
@@ -22,15 +23,20 @@ $urls = $view['urls'];
 $statusLabels = ['draft' => __('Draft', 'yourstoryz'), 'publish' => __('Published', 'yourstoryz')];
 
 $companyName = '';
-$departmentName = __('Entire company', 'yourstoryz');
 
 foreach ($source['companies'] ?? [] as $company) {
     $companyName = $company['id'] === $source['company'] ? $company['name'] : $companyName;
 }
 
-foreach ($source['departments'] ?? [] as $department) {
-    $departmentName = $department['id'] === $source['department'] ? $department['name'] : $departmentName;
-}
+$departmentCount = count(array_intersect(array_column($source['departments'] ?? [], 'id'), $source['department_ids'] ?? []));
+$sourceParts = array_filter([
+    ($source['include_company'] ?? false) ? __('company', 'yourstoryz') : '',
+    match ($source['department_mode'] ?? Source::DEPARTMENTS_NONE) {
+        Source::DEPARTMENTS_ALL => __('all departments', 'yourstoryz'),
+        Source::DEPARTMENTS_SELECTED => sprintf(/* translators: %d: Number of selected departments. */ _n('%d department', '%d departments', $departmentCount, 'yourstoryz'), $departmentCount),
+        default => '',
+    },
+]);
 
 $sourceDone = $companyName !== '' && $source['notice'] === null;
 
@@ -42,7 +48,7 @@ $steps = [
     ],
     'bron' => [
         __('Source', 'yourstoryz'),
-        $connected ? ($sourceDone ? $companyName.' · '.$departmentName : __('Not chosen yet', 'yourstoryz')) : __('After connecting', 'yourstoryz'),
+        $connected ? ($sourceDone ? $companyName.' · '.implode(' + ', $sourceParts) : __('Not chosen yet', 'yourstoryz')) : __('After connecting', 'yourstoryz'),
         $sourceDone ? 'done' : ($connected ? 'active' : 'todo'),
     ],
     'import' => [
@@ -143,7 +149,7 @@ $steps = [
                     </div>
                 </section>
 
-                <?php foreach ([['bron', __('2. Source', 'yourstoryz'), __('Choose a company and department once you are connected.', 'yourstoryz')], ['import', __('3. Import', 'yourstoryz'), __('Status, automatic import and interval.', 'yourstoryz')], ['weergave', __('4. Display', 'yourstoryz'), __('Autoplay and URL slug.', 'yourstoryz')]] as [$anchor, $title, $description]) { ?>
+                <?php foreach ([['bron', __('2. Source', 'yourstoryz'), __('Choose a company and its departments once you are connected.', 'yourstoryz')], ['import', __('3. Import', 'yourstoryz'), __('Status, automatic import and interval.', 'yourstoryz')], ['weergave', __('4. Display', 'yourstoryz'), __('Autoplay and URL slug.', 'yourstoryz')]] as [$anchor, $title, $description]) { ?>
                     <section class="ys-card ys-card--locked" id="ys-<?php echo esc_attr($anchor); ?>">
                         <span class="dashicons dashicons-lock" aria-hidden="true"></span>
                         <div>
@@ -187,30 +193,50 @@ $steps = [
                         <div class="notice notice-<?php echo esc_attr($source['notice']['type']); ?> inline"><p><?php echo esc_html($source['notice']['message']); ?></p></div>
                     <?php } ?>
                     <?php if ($source['companies'] !== [] && ! $source['departments_failed']) { ?>
-                        <div class="ys-grid-2">
-                            <div class="ys-field">
-                                <label class="ys-field__label" for="yourstoryz_company_id"><?php esc_html_e('Company', 'yourstoryz'); ?></label>
-                                <select class="ys-input" id="yourstoryz_company_id" name="yourstoryz_company_id">
-                                    <?php if ($source['company'] === 0) { ?>
-                                        <option value=""><?php esc_html_e('Choose a company', 'yourstoryz'); ?></option>
-                                    <?php } ?>
-                                    <?php foreach ($source['companies'] as $company) { ?>
-                                        <option value="<?php echo esc_attr((string) $company['id']); ?>"<?php selected($company['id'], $source['company']); ?>><?php echo esc_html($company['name']); ?></option>
-                                    <?php } ?>
-                                </select>
-                                <p class="ys-field__hint"><?php esc_html_e('The departments load as soon as you choose.', 'yourstoryz'); ?></p>
-                            </div>
-                            <div class="ys-field">
-                                <label class="ys-field__label" for="yourstoryz_department_id"><?php esc_html_e('Department', 'yourstoryz'); ?></label>
-                                <select class="ys-input" id="yourstoryz_department_id" name="yourstoryz_department_id">
-                                    <option value=""><?php esc_html_e('Entire company', 'yourstoryz'); ?></option>
-                                    <?php foreach ($source['departments'] as $department) { ?>
-                                        <option value="<?php echo esc_attr((string) $department['id']); ?>"<?php selected($department['id'], $source['department']); ?>><?php echo esc_html($department['name']); ?></option>
-                                    <?php } ?>
-                                </select>
-                                <p class="ys-field__hint" data-ys-departments-hint><?php esc_html_e('Choose "Entire company" for all stories.', 'yourstoryz'); ?></p>
-                            </div>
+                        <div class="ys-field">
+                            <label class="ys-field__label" for="yourstoryz_company_id"><?php esc_html_e('Company', 'yourstoryz'); ?></label>
+                            <select class="ys-input" id="yourstoryz_company_id" name="yourstoryz_company_id">
+                                <?php if ($source['company'] === 0) { ?>
+                                    <option value=""><?php esc_html_e('Choose a company', 'yourstoryz'); ?></option>
+                                <?php } ?>
+                                <?php foreach ($source['companies'] as $company) { ?>
+                                    <option value="<?php echo esc_attr((string) $company['id']); ?>"<?php selected($company['id'], $source['company']); ?>><?php echo esc_html($company['name']); ?></option>
+                                <?php } ?>
+                            </select>
+                            <p class="ys-field__hint"><?php esc_html_e('The departments load as soon as you choose.', 'yourstoryz'); ?></p>
                         </div>
+                        <div class="ys-divider"></div>
+                        <label class="ys-toggle">
+                            <span class="ys-toggle__text">
+                                <span class="ys-toggle__label"><?php esc_html_e("Import the company's own stories", 'yourstoryz'); ?></span>
+                                <span class="ys-toggle__hint"><?php esc_html_e('Stories posted on the company itself, not in one of its departments.', 'yourstoryz'); ?></span>
+                            </span>
+                            <input type="checkbox" class="ys-toggle__input" id="yourstoryz_include_company" name="yourstoryz_include_company" value="1"<?php checked($source['include_company']); ?>>
+                            <span class="ys-toggle__switch" aria-hidden="true"></span>
+                        </label>
+                        <div class="ys-divider"></div>
+                        <fieldset class="ys-field">
+                            <legend class="ys-field__label"><?php esc_html_e('Departments', 'yourstoryz'); ?></legend>
+                            <div class="ys-segmented">
+                                <?php foreach ([Source::DEPARTMENTS_NONE => __('None', 'yourstoryz'), Source::DEPARTMENTS_ALL => __('All', 'yourstoryz'), Source::DEPARTMENTS_SELECTED => __('Selected', 'yourstoryz')] as $value => $label) { ?>
+                                    <label>
+                                        <input type="radio" name="yourstoryz_departments" value="<?php echo esc_attr($value); ?>"<?php checked($source['department_mode'], $value); ?>>
+                                        <span><?php echo esc_html($label); ?></span>
+                                    </label>
+                                <?php } ?>
+                            </div>
+                            <p class="ys-field__hint" data-ys-departments-hint><?php esc_html_e('With "All", departments added later are imported too. Each department gets its own page.', 'yourstoryz'); ?></p>
+                        </fieldset>
+                        <fieldset class="ys-checklist" data-ys-department-list<?php echo $source['department_mode'] === Source::DEPARTMENTS_SELECTED ? '' : ' hidden'; ?>>
+                            <legend class="screen-reader-text"><?php esc_html_e('Selected departments', 'yourstoryz'); ?></legend>
+                            <?php foreach ($source['departments'] as $department) { ?>
+                                <label>
+                                    <input type="checkbox" name="yourstoryz_department_ids[]" value="<?php echo esc_attr((string) $department['id']); ?>"<?php checked(in_array($department['id'], $source['department_ids'], true)); ?>>
+                                    <span><?php echo esc_html($department['name']); ?></span>
+                                </label>
+                            <?php } ?>
+                            <p class="ys-muted" data-ys-no-departments<?php echo $source['departments'] === [] ? '' : ' hidden'; ?>><?php esc_html_e('This company has no departments.', 'yourstoryz'); ?></p>
+                        </fieldset>
                     <?php } ?>
                 </section>
 

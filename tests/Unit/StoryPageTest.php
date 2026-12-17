@@ -180,6 +180,15 @@ it('features the newest story on the first page of the overview', function () {
         ->toContain('<span class="page-numbers current">1</span>');
 });
 
+it('shows the department name as the title of a department page', function () {
+    yourstoryzWpState(['department' => true]);
+    Functions\when('single_term_title')->justReturn('IBC 2025');
+    $GLOBALS['wp_query'] = yourstoryzArchiveQuery([yourstoryzPagePost(1, 'Nieuwste')], 1);
+
+    expect(yourstoryzStoryPage()->renderAllStories())->toContain('>IBC 2025</h1>')
+        ->toContain('1 story');
+});
+
 it('builds the featured excerpt without the repeated title when there is no hand-written excerpt', function () {
     Functions\when('has_excerpt')->justReturn(false);
     $story = yourstoryzPagePost(1, 'Nieuwste');

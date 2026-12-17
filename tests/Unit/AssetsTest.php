@@ -58,13 +58,16 @@ it('enqueues the stylesheet on a single story', function () {
     expect($GLOBALS['yourstoryz_styles'])->toBe(['yourstoryz-frontend']);
 });
 
-it('enqueues the stylesheet on the story archive', function () {
-    yourstoryzWpState(['archive' => true]);
+it('enqueues the stylesheet on the story archive and a department page', function (array $state) {
+    yourstoryzWpState($state);
 
     yourstoryzAssets()->enqueue();
 
     expect($GLOBALS['yourstoryz_styles'])->toBe(['yourstoryz-frontend']);
-});
+})->with([
+    'story archive' => [['archive' => true]],
+    'department page' => [['department' => true]],
+]);
 
 it('does not enqueue on other pages', function () {
     yourstoryzWpState();

@@ -335,6 +335,34 @@
     margin: 0 0 10px;
 }
 
+.ys-checklist {
+    margin: 16px 0 0;
+    padding: 16px;
+    min-width: 0;
+    background: var(--ys-ground);
+    border: 0;
+    border-radius: 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px 24px;
+}
+
+.ys-checklist[hidden] {
+    display: none;
+}
+
+.ys-checklist label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.ys-checklist .ys-muted {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
 .yourstoryz-settings .ys-button {
     min-height: 38px;
     padding: 0 16px;

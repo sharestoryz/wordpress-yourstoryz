@@ -1,31 +1,12 @@
 <?php
 
-use Brain\Monkey\Functions;
 use YourStoryz\Api\Gateway;
-use YourStoryz\Api\GatewayProvider;
 use YourStoryz\Api\StoryMapper;
-use YourStoryz\Settings;
-use YourStoryz\Source;
-use YourStoryz\StoryCatalog;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockClient;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockResponse;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\Requests\Companies\GetStories as CompanyStories;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\Requests\Departments\GetStories as DepartmentStories;
 use YourStoryz\Vendor\YourStoryz\PhpSdk\YourStoryz;
-
-function storyFixtures(): array
-{
-    return json_decode(file_get_contents(__DIR__.'/../Fixtures/stories.json'), true);
-}
-
-function storyFixture(int $id): array
-{
-    foreach (storyFixtures() as $story) {
-        if ($story['id'] === $id) {
-            return $story;
-        }
-    } throw new RuntimeException("Fixture {$id} missing");
-}
 
 it('maps a video story with news and social contents', function () {
     $story = (new StoryMapper)->map(storyFixture(1313));
@@ -68,64 +49,22 @@ it('counts video and media stories in the fixture', function () {
     expect(array_filter($mapped))->toHaveCount(3);
 });
 
-it('uses the company or department endpoint', function (Source $source, string $request) {
-    $mockClient = new MockClient([$request => MockResponse::make(storyFixtures())]);
+it('keeps the department a story was fetched from', function () {
+    $mapper = new StoryMapper;
+
+    expect($mapper->map(storyFixture(1313))->departmentId)->toBeNull()
+        ->and($mapper->map(storyFixture(1313))->departmentName)->toBe('')
+        ->and($mapper->map(storyFixture(1313), ['id' => 5, 'name' => 'IBC 2025'])->departmentId)->toBe(5)
+        ->and($mapper->map(storyFixture(1313), ['id' => 5, 'name' => 'IBC 2025'])->departmentName)->toBe('IBC 2025');
+});
+
+it('fetches the stories of a company or a department from its own endpoint', function (string $method, string $request) {
+    $mockClient = new MockClient([$request => MockResponse::make(['data' => storyFixtures()])]);
     $gateway = new Gateway('token', fn (string $token) => (new YourStoryz($token))->withMockClient($mockClient));
 
-    expect($gateway->stories($source))->toHaveCount(count(storyFixtures()));
+    expect($gateway->{$method}(116))->toHaveCount(count(storyFixtures()));
     $mockClient->assertSent($request);
 })->with([
-    'company' => [new Source(116), CompanyStories::class],
-    'department' => [new Source(116, 5), DepartmentStories::class],
+    'company' => ['companyStories', CompanyStories::class],
+    'department' => ['departmentStories', DepartmentStories::class],
 ]);
-
-it('caches the mapped stories in a transient', function () {
-    $transients = [];
-    $requests = new ArrayObject(['count' => 0]);
-    Functions\when('get_option')->alias(fn ($key, $default = false) => $key === 'yourstoryz_token' ? 'secret' : $default);
-    Functions\when('get_transient')->alias(function ($key) use (&$transients) {
-        return $transients[$key] ?? false;
-    });
-    Functions\when('set_transient')->alias(function ($key, $value) use (&$transients) {
-        $transients[$key] = $value;
-    });
-    Functions\when('delete_transient')->alias(function ($key) use (&$transients) {
-        unset($transients[$key]);
-    });
-
-    $catalog = new StoryCatalog(new GatewayProvider(new Settings, fn (string $token) => new Gateway($token, function (string $token) use ($requests) {
-        $requests['count']++;
-
-        return (new YourStoryz($token))->withMockClient(new MockClient([CompanyStories::class => MockResponse::make(storyFixtures())]));
-    })));
-
-    $first = $catalog->load(new Source(116));
-    $catalog->load(new Source(116));
-
-    expect($requests['count'])->toBe(1)
-        ->and($first['skipped'])->toBe(2)
-        ->and($first['stories'])->toHaveCount(3);
-
-    $catalog->refresh(new Source(116));
-    $catalog->load(new Source(116));
-
-    expect($requests['count'])->toBe(2);
-});
-
-it('caches plain arrays and ignores rows written by an older cache version', function () {
-    $transients = ['yourstoryz_stories_'.substr(md5('secret'), 0, 8).'_116_0' => ['stories' => ['broken'], 'skipped' => 0]];
-    Functions\when('get_option')->alias(fn ($key, $default = false) => $key === 'yourstoryz_token' ? 'secret' : $default);
-    Functions\when('get_transient')->alias(fn ($key) => $transients[$key] ?? false);
-    Functions\when('set_transient')->alias(function ($key, $value) use (&$transients) {
-        $transients[$key] = $value;
-    });
-
-    $catalog = new StoryCatalog(new GatewayProvider(new Settings, fn (string $token) => new Gateway($token, fn (string $token) => (new YourStoryz($token))->withMockClient(new MockClient([CompanyStories::class => MockResponse::make(storyFixtures())])))));
-
-    $result = $catalog->load(new Source(116));
-    $cached = $transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'];
-
-    expect($result['stories'])->toHaveCount(3)
-        ->and($cached)->toBe(storyFixtures())
-        ->and(serialize($cached))->not->toContain('O:');
-});

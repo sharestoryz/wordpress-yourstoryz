@@ -64,7 +64,7 @@ final class Assets
 
     public function enqueue(): void
     {
-        if (! is_singular(PostType::NAME) && ! is_post_type_archive(PostType::NAME)) {
+        if (! is_singular(PostType::NAME) && ! PostType::isArchive()) {
             return;
         }
 

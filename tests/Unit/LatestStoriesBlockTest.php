@@ -36,6 +36,7 @@ beforeEach(function () {
     Functions\when('get_permalink')->alias(fn (WP_Post $post): string => 'https://example.test/story/'.$post->ID);
     Functions\when('get_the_title')->alias(fn (WP_Post $post): string => $post->post_title);
     Functions\when('get_post_type_archive_link')->justReturn('https://example.test/stories/');
+    Functions\when('get_term_link')->justReturn('https://example.test/stories/department/ibc-2025/');
     Functions\when('get_block_wrapper_attributes')->justReturn('class="wp-block-yourstoryz-latest-stories"');
     Functions\when('load_template')->alias(function (string $file, bool $once, array $args): void {
         require $file;
@@ -78,6 +79,28 @@ it('filters by tag slug only when a tag is set', function () {
     yourstoryzLatestStoriesBlock()->render(['tag' => '']);
 
     expect(WP_Query::$lastArgs)->not->toHaveKey('tag');
+});
+
+it('shows all stories, only the stories of the company itself or those of one department', function (array $attributes, ?array $expected) {
+    yourstoryzLatestStoriesBlock()->render($attributes);
+
+    expect(WP_Query::$lastArgs['tax_query'] ?? null)->toBe($expected);
+})->with([
+    'all by default' => [[], null],
+    'all' => [['storiesFrom' => 'all', 'department' => 'ibc-2025'], null],
+    'company' => [['storiesFrom' => 'company'], [['taxonomy' => 'yourstoryz_department', 'operator' => 'NOT EXISTS']]],
+    'department' => [['storiesFrom' => 'department', 'department' => 'IBC 2025'], [['taxonomy' => 'yourstoryz_department', 'field' => 'slug', 'terms' => 'ibc-2025']]],
+]);
+
+it('links to the page of the chosen department, and to nothing when it no longer exists', function () {
+    Functions\when('get_term_link')->alias(fn (string $slug, string $taxonomy) => $slug === 'ibc-2025' && $taxonomy === 'yourstoryz_department'
+        ? 'https://example.test/stories/department/ibc-2025/'
+        : new WP_Error('invalid_term', 'Empty Term.'));
+
+    expect(yourstoryzLatestStoriesBlock()->render(['storiesFrom' => 'department', 'department' => 'ibc-2025']))
+        ->toContain('href="https://example.test/stories/department/ibc-2025/"')
+        ->and(yourstoryzLatestStoriesBlock()->render(['storiesFrom' => 'department', 'department' => 'gone']))
+        ->not->toContain('View all stories');
 });
 
 it('clamps the count between 1 and 24', function (int $given, int $expected) {

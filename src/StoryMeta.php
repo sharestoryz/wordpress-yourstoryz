@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YourStoryz;
 
 /**
- * Post meta keys written on imported story posts, and the identity key built from them.
+ * Meta keys written on imported story posts, and DEPARTMENT_ID also on department terms.
  */
 final class StoryMeta
 {
@@ -28,10 +28,7 @@ final class StoryMeta
     public const THUMBNAIL_FAILED = '_ysz_thumbnail_failed';
 
     /**
-     * Identifies one imported post: a source story in one language.
+     * On a post: its department was assigned once, so a department an editor removed is not added back.
      */
-    public static function identity(string $sourceId, string $lang): string
-    {
-        return $sourceId.'|'.$lang;
-    }
+    public const DEPARTMENT_ID = '_ysz_department_id';
 }

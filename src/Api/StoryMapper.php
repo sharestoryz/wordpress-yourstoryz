@@ -8,8 +8,9 @@ final class StoryMapper
 {
     /**
      * @param  array<string, mixed>  $story
+     * @param  array{id: int, name: string}|null  $department  The department the story was fetched from.
      */
-    public function map(array $story): ?SourceStory
+    public function map(array $story, ?array $department = null): ?SourceStory
     {
         $video = $story['video'] ?? null;
 
@@ -34,6 +35,8 @@ final class StoryMapper
             author: $author === '' ? null : $author,
             createdAt: $this->string($story['created_at'] ?? null),
             updatedAt: $this->string($story['updated_at'] ?? null),
+            departmentId: $department === null ? null : (int) $department['id'],
+            departmentName: $department === null ? '' : $this->string($department['name']),
         );
     }
 
