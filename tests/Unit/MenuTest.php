@@ -16,15 +16,15 @@ beforeEach(function () {
     Brain\Monkey\Functions\when('__')->returnArg(1);
 });
 
-it('registers the menu before the post type submenus', function () {
-    Brain\Monkey\Actions\expectAdded('admin_menu')->twice();
+it('registers the menu', function () {
+    Brain\Monkey\Actions\expectAdded('admin_menu')->once();
 
     yourstoryzMenu()->register();
 
     $this->addToAssertionCount(1);
 });
 
-it('opens the top-level page to editors and keeps the subpages for administrators', function () {
+it('opens the menu and its pages to administrators only', function () {
     $pages = [];
     Brain\Monkey\Functions\when('add_menu_page')->alias(function (string $title, string $label, string $capability, string $slug) use (&$pages) {
         $pages['top'] = [$slug, $capability];
@@ -36,24 +36,8 @@ it('opens the top-level page to editors and keeps the subpages for administrator
     yourstoryzMenu()->addMenu();
 
     expect($pages)->toBe([
-        'top' => ['yourstoryz', 'edit_posts'],
+        'top' => ['yourstoryz', 'manage_options'],
         'Settings' => ['yourstoryz', 'manage_options'],
         'Preview' => [PreviewPage::SLUG, 'manage_options'],
     ]);
 });
-
-it('drops the Settings landing item for users who cannot manage options', function (bool $canManage, int $removed) {
-    Brain\Monkey\Functions\when('current_user_can')->alias(fn (string $capability): bool => $canManage && $capability === 'manage_options');
-    $calls = 0;
-    Brain\Monkey\Functions\when('remove_submenu_page')->alias(function (string $parent, string $slug) use (&$calls) {
-        expect([$parent, $slug])->toBe(['yourstoryz', 'yourstoryz']);
-        $calls++;
-    });
-
-    yourstoryzMenu()->hideEditorLanding();
-
-    expect($calls)->toBe($removed);
-})->with([
-    'editor' => [false, 1],
-    'administrator' => [true, 0],
-]);

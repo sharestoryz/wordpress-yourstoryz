@@ -10,9 +10,9 @@ use YourStoryz\PostType;
 use YourStoryz\StoryMeta;
 
 /**
- * Renders the single story page and the story overview. Classic themes call it from the PHP templates, block themes
- * through the yourstoryz/current-story and yourstoryz/all-stories blocks in the plugin's block templates, so both get
- * the same markup.
+ * Renders the single story page and the story overview, which also serves as the page of one department. Classic
+ * themes call it from the PHP templates, block themes through the yourstoryz/current-story and yourstoryz/all-stories
+ * blocks in the plugin's block templates, so both get the same markup.
  */
 final class StoryPage
 {
@@ -100,7 +100,7 @@ final class StoryPage
      */
     public function archive(): string
     {
-        if (! is_post_type_archive(PostType::NAME)) {
+        if (! PostType::isArchive()) {
             return '';
         }
 
@@ -114,7 +114,7 @@ final class StoryPage
 
         ob_start();
         $this->loader->part('story-archive', [
-            'title' => post_type_archive_title('', false) ?: __('Stories', 'yourstoryz'),
+            'title' => (is_tax(PostType::DEPARTMENT) ? single_term_title('', false) : post_type_archive_title('', false)) ?: __('Stories', 'yourstoryz'),
             'count_label' => sprintf(/* translators: %d: Number of stories. */ _n('%d story', '%d stories', $total, 'yourstoryz'), $total),
             'feature' => $featured === null ? null : StoryCard::fromPost($featured) + [
                 'excerpt' => StoryCard::excerpt($featured, self::EXCERPT_WORDS),

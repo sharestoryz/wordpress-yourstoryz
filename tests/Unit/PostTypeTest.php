@@ -9,6 +9,10 @@ beforeEach(function () {
     Functions\when('sanitize_title')->returnArg();
     Functions\when('get_option')->alias(fn (string $key, mixed $default = false): mixed => $GLOBALS['yourstoryz_options'][$key] ?? $default);
     $GLOBALS['yourstoryz_options'] = [];
+    $this->taxonomies = [];
+    Functions\when('register_taxonomy')->alias(function (string $name, string $objectType, array $args) {
+        $this->taxonomies[$name] = [$objectType, $args];
+    });
 });
 
 it('registers the post type on init', function () {
@@ -66,7 +70,11 @@ it('registers the story type with the expected arguments', function () {
         ->and($args['public'])->toBeTrue()
         ->and($args['has_archive'])->toBeTrue()
         ->and($args['show_in_rest'])->toBeTrue()
-        ->and($args['show_in_menu'])->toBe('yourstoryz')
+        ->and($args['show_in_menu'])->toBeTrue()
+        ->and($args['menu_position'])->toBe(6)
+        ->and($args['menu_icon'])->toBe('dashicons-format-video')
+        ->and($args['capabilities'])->toBe(['create_posts' => 'do_not_allow'])
+        ->and($args['map_meta_cap'])->toBeTrue()
         ->and($args['rewrite'])->toBe(['slug' => 'stories'])
         ->and($args['supports'])->toBe(['title', 'editor', 'excerpt', 'thumbnail'])
         ->and($args['labels']['name'])->toBe('Stories');
@@ -86,8 +94,36 @@ it('attaches post_tag to the story type', function () {
     expect($attached)->toBe(['post_tag', 'yourstoryz_story']);
 });
 
+it('registers the department taxonomy before the story type, under the story slug', function () {
+    $GLOBALS['yourstoryz_options']['yourstoryz_slug'] = 'verhalen';
+    $calls = [];
+    Functions\when('register_taxonomy')->alias(function (string $name, string $objectType, array $args) use (&$calls) {
+        $calls[] = [$name, $objectType, $args];
+    });
+    Functions\expect('register_post_type')->once()->andReturnUsing(function (string $name, array $args) use (&$calls) {
+        $calls[] = [$name, $args['taxonomies']];
+    });
+    Functions\expect('register_taxonomy_for_object_type')->once();
+
+    (new PostType)->registerPostType();
+
+    [$taxonomy, $postType] = $calls;
+
+    expect($taxonomy[0])->toBe('yourstoryz_department')
+        ->and($taxonomy[1])->toBe('yourstoryz_story')
+        ->and($taxonomy[2]['public'])->toBeTrue()
+        ->and($taxonomy[2]['show_in_rest'])->toBeTrue()
+        ->and($taxonomy[2]['show_admin_column'])->toBeTrue()
+        ->and($taxonomy[2]['rewrite'])->toBe(['slug' => 'verhalen/department'])
+        ->and($taxonomy[2]['labels']['name'])->toBe('Departments')
+        ->and($postType)->toBe(['yourstoryz_story', ['post_tag', 'yourstoryz_department']]);
+});
+
 it('registers the type before flushing rewrite rules on activation', function () {
     $calls = [];
+    Functions\when('register_taxonomy')->alias(function () use (&$calls) {
+        $calls[] = 'taxonomy';
+    });
     Functions\expect('register_post_type')->once()->andReturnUsing(function () use (&$calls) {
         $calls[] = 'register';
     });
@@ -98,12 +134,15 @@ it('registers the type before flushing rewrite rules on activation', function ()
 
     PostType::activate();
 
-    expect($calls)->toBe(['register', 'flush']);
+    expect($calls)->toBe(['taxonomy', 'register', 'flush']);
 });
 
 it('unregisters the type and flushes rewrite rules on deactivation', function () {
     $calls = [];
     Functions\expect('unregister_post_type')->once()->andReturnUsing(function (string $name) use (&$calls) {
+        $calls[] = 'unregister:'.$name;
+    });
+    Functions\when('unregister_taxonomy')->alias(function (string $name) use (&$calls) {
         $calls[] = 'unregister:'.$name;
     });
     Functions\expect('flush_rewrite_rules')->once()->andReturnUsing(function () use (&$calls) {
@@ -112,7 +151,7 @@ it('unregisters the type and flushes rewrite rules on deactivation', function ()
 
     PostType::deactivate();
 
-    expect($calls)->toBe(['unregister:yourstoryz_story', 'flush']);
+    expect($calls)->toBe(['unregister:yourstoryz_story', 'unregister:yourstoryz_department', 'flush']);
 });
 
 function yourstoryzQuery(bool $main, bool $tag, mixed $postType = ''): WP_Query

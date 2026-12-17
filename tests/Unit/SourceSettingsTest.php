@@ -5,6 +5,7 @@ use YourStoryz\Api\ApiException;
 use YourStoryz\Api\Gateway;
 use YourStoryz\Api\GatewayProvider;
 use YourStoryz\Settings;
+use YourStoryz\Source;
 use YourStoryz\SourceSettings;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockClient;
 use YourStoryz\Vendor\Saloon\Http\Faking\MockResponse;
@@ -73,33 +74,55 @@ it('caches departments per company', function () {
         ->and(array_keys($this->transients))->toHaveCount(1);
 });
 
-it('saves a valid company and department without autoload', function () {
-    ($this->source)($this->mocks)->save(116, 6);
+it('reads a source saved before departments could be combined', function (?int $department, Source $expected) {
+    $this->wpOptions['yourstoryz_source'] = ['company_id' => 116, 'department_id' => $department];
 
-    expect($this->wpOptions['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 6])
-        ->and($this->autoload)->toBeFalse();
+    expect(($this->source)($this->mocks)->source())->toEqual($expected);
+})->with([
+    'whole company' => [null, new Source(116)],
+    'one department' => [6, new Source(116, false, Source::DEPARTMENTS_SELECTED, [6])],
+]);
+
+it('reads nothing without a stored company', function () {
+    expect(($this->source)($this->mocks)->source())->toBeNull();
 });
 
-it('saves a company without department', function () {
-    expect(($this->source)($this->mocks)->save(116, null))->toBeTrue()
-        ->and($this->wpOptions['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => null]);
+it('saves the company, the department mode and the selected departments without autoload', function () {
+    expect(($this->source)($this->mocks)->save(new Source(116, true, Source::DEPARTMENTS_SELECTED, [6, 5, 6])))->toBeTrue()
+        ->and($this->wpOptions['yourstoryz_source'])->toBe([
+            'company_id' => 116,
+            'include_company' => true,
+            'departments' => 'selected',
+            'department_ids' => [6, 5],
+        ])
+        ->and($this->autoload)->toBeFalse()
+        ->and(($this->source)($this->mocks)->source())->toEqual(new Source(116, true, Source::DEPARTMENTS_SELECTED, [6, 5]));
 });
 
-it('rejects an unknown company or department and keeps the stored value', function (int $company, ?int $department) {
+it('drops the selected departments for the other modes', function () {
+    ($this->source)($this->mocks)->save(new Source(116, false, Source::DEPARTMENTS_ALL, [6]));
+
+    expect($this->wpOptions['yourstoryz_source']['department_ids'])->toBe([]);
+});
+
+it('rejects an unknown company or department, or a source without stories, and keeps the stored value', function (Source $source) {
     $this->wpOptions['yourstoryz_source'] = ['company_id' => 116, 'department_id' => null];
 
-    expect(($this->source)($this->mocks)->save($company, $department))->toBeFalse()
+    expect(($this->source)($this->mocks)->save($source))->toBeFalse()
         ->and($this->wpOptions['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => null]);
 })->with([
-    'unknown company' => [999, null],
-    'unknown department' => [116, 999],
+    'unknown company' => [new Source(999)],
+    'unknown department' => [new Source(116, true, Source::DEPARTMENTS_SELECTED, [999])],
+    'unknown mode' => [new Source(116, true, 'some')],
+    'no company and no departments' => [new Source(116, false)],
+    'no company and none selected' => [new Source(116, false, Source::DEPARTMENTS_SELECTED)],
 ]);
 
 it('keeps the stored value on an API error', function () {
     $this->wpOptions['yourstoryz_source'] = ['company_id' => 116, 'department_id' => 5];
     $source = ($this->source)([GetCompanies::class => MockResponse::make([], 500)]);
 
-    expect(fn () => $source->save(116, null))->toThrow(ApiException::class)
+    expect(fn () => $source->save(new Source(116)))->toThrow(ApiException::class)
         ->and($this->wpOptions['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 5]);
 });
 

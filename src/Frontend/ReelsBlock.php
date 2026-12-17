@@ -65,13 +65,19 @@ final class ReelsBlock
             $queryArgs['tag'] = $tag;
         }
 
+        $taxQuery = StoriesFrom::taxQuery($attributes);
+
+        if ($taxQuery !== []) {
+            $queryArgs['tax_query'] = $taxQuery;
+        }
+
         $reels = array_map($this->reel(...), (new WP_Query($queryArgs))->posts);
 
         if ($reels === []) {
             return sprintf('<div %s><p>%s</p></div>', get_block_wrapper_attributes(['class' => 'ys-reels']), esc_html__('There are no stories yet.', 'yourstoryz'));
         }
 
-        $archiveLink = $showArchiveLink ? get_post_type_archive_link(PostType::NAME) : false;
+        $archiveLink = $showArchiveLink ? StoriesFrom::archiveLink($attributes) : false;
         $filterTags = $showTagFilter ? $this->filterTags($reels) : [];
 
         ob_start();

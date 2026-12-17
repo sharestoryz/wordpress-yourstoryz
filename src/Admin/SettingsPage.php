@@ -9,6 +9,7 @@ use YourStoryz\Api\GatewayProvider;
 use YourStoryz\Import\ImportRunner;
 use YourStoryz\PostType;
 use YourStoryz\Settings;
+use YourStoryz\Source;
 use YourStoryz\SourceSettings;
 
 final class SettingsPage
@@ -95,12 +96,18 @@ final class SettingsPage
 
         $this->notices->flash('success', __('Settings saved.', 'yourstoryz'));
 
-        if (! $tokenChanged && isset($_POST['yourstoryz_company_id'], $_POST['yourstoryz_department_id']) && $_POST['yourstoryz_company_id'] !== '') {
-            $companyId = absint(wp_unslash($_POST['yourstoryz_company_id']));
-            $departmentInput = sanitize_text_field(wp_unslash($_POST['yourstoryz_department_id']));
+        if (! $tokenChanged && isset($_POST['yourstoryz_company_id'], $_POST['yourstoryz_departments']) && $_POST['yourstoryz_company_id'] !== '') {
+            $source = new Source(
+                absint(wp_unslash($_POST['yourstoryz_company_id'])),
+                isset($_POST['yourstoryz_include_company']),
+                sanitize_text_field(wp_unslash($_POST['yourstoryz_departments'])),
+                array_values(array_map(intval(...), (array) wp_unslash($_POST['yourstoryz_department_ids'] ?? []))),
+            );
 
             try {
-                if (! $this->source->save($companyId, $departmentInput === '' ? null : absint($departmentInput))) {
+                if ($source->importsNothing()) {
+                    $this->notices->flash('error', __("Choose the company's own stories, departments or both; the saved source was not changed.", 'yourstoryz'));
+                } elseif (! $this->source->save($source)) {
                     $this->notices->flash('error', __('Invalid source; the saved source was not changed.', 'yourstoryz'));
                 }
             } catch (ApiException $exception) {
@@ -184,7 +191,6 @@ final class SettingsPage
                 ['action' => self::AJAX_DEPARTMENTS, '_wpnonce' => wp_create_nonce(self::AJAX_DEPARTMENTS)],
                 admin_url('admin-ajax.php'),
             ),
-            'wholeCompany' => __('Entire company', 'yourstoryz'),
             'departmentsFailed' => __('Departments could not be loaded; the source was not changed.', 'yourstoryz'),
             'confirmDisconnect' => __('Disconnect? The token will be removed and no new stories will be imported.', 'yourstoryz'),
         ]);
@@ -215,7 +221,9 @@ final class SettingsPage
      *         companies: list<array{id: int, name: string}>,
      *         departments: list<array{id: int, name: string}>,
      *         company: int,
-     *         department: int|null,
+     *         include_company: bool,
+     *         department_mode: string,
+     *         department_ids: list<int>,
      *         notice: array{type: string, message: string}|null,
      *         departments_failed: bool,
      *     }|null,

@@ -141,8 +141,12 @@ it('shows the four steps with the source, the slug preview and the account once 
     $html = yourstoryzRenderSettings();
 
     expect($html)->toContain('Connected as Concept7')
-        ->toContain('Concept7 · Marketing')
-        ->toContain('<option value="7" selected=\'selected\'>Marketing</option>')
+        ->toContain('Concept7 · 1 department')
+        ->toContain('<option value="116" selected=\'selected\'>Concept7</option>')
+        ->toContain('name="yourstoryz_include_company" value="1">')
+        ->toContain('<input type="radio" name="yourstoryz_departments" value="selected" checked=\'checked\'>')
+        ->toContain('<input type="checkbox" name="yourstoryz_department_ids[]" value="7" checked=\'checked\'>')
+        ->toContain('<fieldset class="ys-checklist" data-ys-department-list>')
         ->toContain('id="yourstoryz_slug" name="yourstoryz_slug" value="verhalen"')
         ->toContain('>https://site.test/verhalen/</a>')
         ->toContain('data-ys-prefix="https://site.test/"')
@@ -277,7 +281,7 @@ it('leaves out the source fields when the departments cannot be loaded and keeps
 
     expect($html)->toContain('Departments could not be loaded; the source was not changed.')
         ->not->toContain('name="yourstoryz_company_id"')
-        ->not->toContain('name="yourstoryz_department_id"');
+        ->not->toContain('name="yourstoryz_departments"');
 
     yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_autoplay' => '1'], $gateways);
 
@@ -321,12 +325,28 @@ it('saves the chosen source together with the other settings', function () {
         default => $this->flashed ?: false,
     });
 
-    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_company_id' => '116', 'yourstoryz_department_id' => '7']);
+    yourstoryzSaveSettings([
+        'yourstoryz_slug' => 'verhalen',
+        'yourstoryz_company_id' => '116',
+        'yourstoryz_include_company' => '1',
+        'yourstoryz_departments' => 'selected',
+        'yourstoryz_department_ids' => ['7'],
+    ]);
 
-    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 7]);
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'include_company' => true, 'departments' => 'selected', 'department_ids' => [7]])
+        ->and($this->flashed)->toBe([['type' => 'success', 'message' => 'Settings saved.']]);
 });
 
-it('keeps the saved source when the form posts a company without a department', function () {
+it('refuses a source without the company and without departments', function () {
+    $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_source' => ['company_id' => 116, 'department_id' => 7]];
+
+    yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_company_id' => '116', 'yourstoryz_departments' => 'none']);
+
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 7])
+        ->and($this->flashed[1])->toBe(['type' => 'error', 'message' => "Choose the company's own stories, departments or both; the saved source was not changed."]);
+});
+
+it('keeps the saved source when the form posts a company without the department choice', function () {
     $this->store += ['yourstoryz_token' => 'secret-token', 'yourstoryz_source' => ['company_id' => 116, 'department_id' => 7]];
 
     yourstoryzSaveSettings(['yourstoryz_slug' => 'verhalen', 'yourstoryz_company_id' => '200']);
@@ -382,7 +402,10 @@ function yourstoryzStubRender(): void
     Functions\when('selected')->alias(function (mixed $a, mixed $b): void {
         echo (string) $a === (string) $b ? " selected='selected'" : '';
     });
-    Functions\when('checked')->justReturn('');
+    Functions\when('checked')->alias(function (mixed $checked, mixed $current = true): void {
+        echo (string) $checked === (string) $current ? " checked='checked'" : '';
+    });
+    Functions\when('_n')->alias(fn (string $single, string $plural, int $number): string => $number === 1 ? $single : $plural);
     Functions\when('absint')->alias(fn (mixed $value): int => abs((int) $value));
     Functions\when('wp_date')->justReturn('25 november, 03:00');
 }

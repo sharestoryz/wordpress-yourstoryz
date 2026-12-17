@@ -18,27 +18,33 @@ final class SourceSettings
     ) {}
 
     /**
-     * @return array{company_id: int, department_id: int|null}|null
+     * Reads the stored source. A source saved before departments could be combined holds one company_id and an optional
+     * department_id: without a department it imported the company's own stories, with one only that department's.
      */
-    public function get(): ?array
+    public function source(): ?Source
     {
-        $source = get_option(self::OPTION);
+        $stored = get_option(self::OPTION);
 
-        if (! is_array($source) || ! isset($source['company_id'])) {
+        if (! is_array($stored) || ! isset($stored['company_id'])) {
             return null;
         }
 
-        return [
-            'company_id' => (int) $source['company_id'],
-            'department_id' => isset($source['department_id']) ? (int) $source['department_id'] : null,
-        ];
-    }
+        if (! array_key_exists('departments', $stored)) {
+            $departmentId = (int) ($stored['department_id'] ?? 0);
 
-    public function source(): ?Source
-    {
-        $saved = $this->get();
+            return $departmentId > 0
+                ? new Source((int) $stored['company_id'], false, Source::DEPARTMENTS_SELECTED, [$departmentId])
+                : new Source((int) $stored['company_id']);
+        }
 
-        return $saved === null ? null : new Source($saved['company_id'], $saved['department_id']);
+        $departments = in_array($stored['departments'], Source::DEPARTMENT_MODES, true) ? $stored['departments'] : Source::DEPARTMENTS_NONE;
+
+        return new Source(
+            (int) $stored['company_id'],
+            (bool) ($stored['include_company'] ?? true),
+            $departments,
+            $departments === Source::DEPARTMENTS_SELECTED ? array_values(array_map(intval(...), (array) ($stored['department_ids'] ?? []))) : [],
+        );
     }
 
     /**
@@ -82,27 +88,32 @@ final class SourceSettings
     }
 
     /**
-     * Stores the selection when it exists in the fetched lists.
+     * Stores the source when its company and selected departments exist in the fetched lists and it imports something.
      *
      * @throws ApiException
      */
-    public function save(int $companyId, ?int $departmentId): bool
+    public function save(Source $source): bool
     {
-        $companyIds = array_column($this->companies(), 'id');
-
-        if (! in_array($companyId, $companyIds, true)) {
+        if ($source->importsNothing() || ! in_array($source->departments, Source::DEPARTMENT_MODES, true)) {
             return false;
         }
 
-        if ($departmentId !== null) {
-            $departmentIds = array_column($this->departments($companyId), 'id');
-
-            if (! in_array($departmentId, $departmentIds, true)) {
-                return false;
-            }
+        if (! in_array($source->companyId, array_column($this->companies(), 'id'), true)) {
+            return false;
         }
 
-        update_option(self::OPTION, ['company_id' => $companyId, 'department_id' => $departmentId], false);
+        $departmentIds = $source->departments === Source::DEPARTMENTS_SELECTED ? array_values(array_unique($source->departmentIds)) : [];
+
+        if ($departmentIds !== [] && array_diff($departmentIds, array_column($this->departments($source->companyId), 'id')) !== []) {
+            return false;
+        }
+
+        update_option(self::OPTION, [
+            'company_id' => $source->companyId,
+            'include_company' => $source->includeCompany,
+            'departments' => $source->departments,
+            'department_ids' => $departmentIds,
+        ], false);
 
         return true;
     }
@@ -112,16 +123,21 @@ final class SourceSettings
         $cached = get_transient($this->companiesKey());
 
         foreach (is_array($cached) ? array_column($cached, 'id') : [] as $companyId) {
-            delete_transient($this->departmentsKey((int) $companyId));
+            $this->refreshDepartments((int) $companyId);
         }
 
-        $saved = $this->get();
+        $source = $this->source();
 
-        if ($saved !== null) {
-            delete_transient($this->departmentsKey($saved['company_id']));
+        if ($source !== null) {
+            $this->refreshDepartments($source->companyId);
         }
 
         delete_transient($this->companiesKey());
+    }
+
+    public function refreshDepartments(int $companyId): void
+    {
+        delete_transient($this->departmentsKey($companyId));
     }
 
     private function companiesKey(): string

@@ -5,7 +5,7 @@
   "title": "Latest stories",
   "category": "yourstoryz",
   "icon": "grid-view",
-  "description": "Shows the newest stories in a grid, optionally for one tag.",
+  "description": "Shows the newest stories in a grid, optionally for one tag or one department.",
   "textdomain": "yourstoryz",
   "attributes": {
     "count": {
@@ -17,6 +17,19 @@
       "default": 3
     },
     "tag": {
+      "type": "string",
+      "default": ""
+    },
+    "storiesFrom": {
+      "type": "string",
+      "enum": [
+        "all",
+        "company",
+        "department"
+      ],
+      "default": "all"
+    },
+    "department": {
       "type": "string",
       "default": ""
     },

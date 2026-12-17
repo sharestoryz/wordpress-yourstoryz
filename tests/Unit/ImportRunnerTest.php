@@ -112,7 +112,9 @@ beforeEach(function () {
 
     $settings = new Settings;
     $gateways = new GatewayProvider($settings);
-    $this->runner = new ImportRunner($settings, new SourceSettings($gateways), new StoryCatalog($gateways));
+    $sourceSettings = new SourceSettings($gateways);
+    $this->runner = new ImportRunner($settings, $sourceSettings, new StoryCatalog($gateways, $sourceSettings));
+    $this->storiesKey = 'yourstoryz_stories_v3_'.substr(md5('secret'), 0, 8).'_116_'.substr(md5(serialize([true, 'none', []])), 0, 8);
 });
 
 afterEach(function () {
@@ -141,7 +143,7 @@ it('refuses to start while a fresh lock is held and leaves it alone', function (
 
 it('takes over a stale lock left behind by a dead run', function () {
     $this->store[ImportRunner::LOCK] = time() - ImportRunner::LOCK_TTL - 1;
-    $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = [];
+    $this->transients[$this->storiesKey] = [];
 
     expect($this->runner->run()['status'])->toBe(ImportRunner::STATUS_DONE)
         ->and($this->lockQueries)->toHaveCount(3)
@@ -150,7 +152,7 @@ it('takes over a stale lock left behind by a dead run', function () {
 
 it('takes over a stale lock even when get_option serves a cached miss', function () {
     $this->store[ImportRunner::LOCK] = time() - ImportRunner::LOCK_TTL - 1;
-    $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = [];
+    $this->transients[$this->storiesKey] = [];
     Functions\when('get_option')->alias(fn ($key, $default = false) => $key === ImportRunner::LOCK ? $default : ($this->store[$key] ?? $default));
 
     expect($this->runner->run()['status'])->toBe(ImportRunner::STATUS_DONE)
@@ -158,7 +160,7 @@ it('takes over a stale lock even when get_option serves a cached miss', function
 });
 
 it('takes the lock with one atomic INSERT IGNORE and releases it afterwards', function () {
-    $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = [];
+    $this->transients[$this->storiesKey] = [];
 
     $outcome = $this->runner->run();
 
@@ -184,7 +186,7 @@ it('does not take over a lock whose time cannot be read', function () {
 });
 
 it('records when the last import ran and what it created, and nothing when it fails', function () {
-    $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = [];
+    $this->transients[$this->storiesKey] = [];
 
     $this->runner->run();
 
@@ -192,7 +194,7 @@ it('records when the last import ran and what it created, and nothing when it fa
         ->and($this->store[ImportRunner::OPTION_LAST_IMPORT]['time'])->toBeInt();
 
     unset($this->store[ImportRunner::OPTION_LAST_IMPORT]);
-    $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = ['not a story'];
+    $this->transients[$this->storiesKey] = [['department' => null, 'stories' => ['not a story']]];
 
     $this->runner->run();
 
@@ -200,7 +202,7 @@ it('records when the last import ran and what it created, and nothing when it fa
 });
 
 it('releases the lock when the import fails', function () {
-    $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = ['not a story'];
+    $this->transients[$this->storiesKey] = [['department' => null, 'stories' => ['not a story']]];
 
     $outcome = $this->runner->run();
 
@@ -209,11 +211,11 @@ it('releases the lock when the import fails', function () {
 });
 
 it('drops the catalog cache before loading so the import sees fresh data', function () {
-    $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = [];
+    $this->transients[$this->storiesKey] = [];
 
     $this->runner->run();
 
-    expect($this->deletedTransients)->toContain('yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0');
+    expect($this->deletedTransients)->toContain($this->storiesKey);
 });
 
 it('schedules the daily event only once', function () {
@@ -311,7 +313,7 @@ it('schedules no event when auto import is off', function () {
 
 it('still runs a manual import when auto import is off', function () {
     $this->store['yourstoryz_auto_import'] = '0';
-    $this->transients['yourstoryz_stories_v2_'.substr(md5('secret'), 0, 8).'_116_0'] = [];
+    $this->transients[$this->storiesKey] = [];
 
     expect($this->runner->run()['status'])->toBe(ImportRunner::STATUS_DONE);
 });

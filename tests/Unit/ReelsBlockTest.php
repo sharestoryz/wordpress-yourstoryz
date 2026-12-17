@@ -270,6 +270,16 @@ it('omits the archive link when disabled or unavailable', function () {
     expect(yourstoryzReelsBlock()->render())->not->toContain('ys-reels__all');
 });
 
+it('shows only the reels of one department and links to its page', function () {
+    Functions\when('get_term_link')->justReturn('https://example.test/stories/department/ibc-2025/');
+
+    $html = yourstoryzReelsBlock()->render(['storiesFrom' => 'department', 'department' => 'ibc-2025']);
+
+    expect(WP_Query::$lastArgs['tax_query'])->toBe([['taxonomy' => 'yourstoryz_department', 'field' => 'slug', 'terms' => 'ibc-2025']])
+        ->and(WP_Query::$lastArgs['meta_query'])->toBe([['key' => '_ysz_orientation', 'value' => 'vertical']])
+        ->and($html)->toContain('<a class="ys-reels__all" href="https://example.test/stories/department/ibc-2025/">');
+});
+
 it('escapes story titles in the cards', function () {
     WP_Query::$stories = [yourstoryzReel(1, '<script>alert(1)</script> & co')];
 

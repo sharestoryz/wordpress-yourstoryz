@@ -248,7 +248,7 @@ it('keeps a company as the source after validating it against the token', functi
 
     ($this->upgrader)()->maybeRun();
 
-    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => null])
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'include_company' => true, 'departments' => 'none', 'department_ids' => []])
         ->and($this->store)->not->toHaveKey('yourstoryz_upgrade_notice');
 });
 
@@ -257,7 +257,7 @@ it('resolves the company of a 2.0.x department through the API', function () {
 
     ($this->upgrader)()->maybeRun();
 
-    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 5]);
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'include_company' => false, 'departments' => 'selected', 'department_ids' => [5]]);
 });
 
 it('resolves the company of a 1.3.2 department filter', function () {
@@ -265,7 +265,7 @@ it('resolves the company of a 1.3.2 department filter', function () {
 
     ($this->upgrader)()->maybeRun();
 
-    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 5]);
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'include_company' => false, 'departments' => 'selected', 'department_ids' => [5]]);
 });
 
 it('leaves the source empty with a notice when the department is not found', function () {
@@ -304,7 +304,7 @@ it('retries on the next admin_init after a transient API error in the source ste
     ($this->upgrader)()->maybeRun();
 
     expect($this->store['yourstoryz_db_version'])->toBe('2.1.0')
-        ->and($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => 5])
+        ->and($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'include_company' => false, 'departments' => 'selected', 'department_ids' => [5]])
         ->and($this->store['yourstoryz_legacy_imports']['story_ids'])->toBe([101])
         ->and($this->scheduled)->toBe([['daily', 'yourstoryz_import'], ['daily', 'yourstoryz_import']]);
 })->with([
@@ -403,7 +403,7 @@ it('uses the only company for 1.3.2 without a department', function () {
 
     ($this->upgrader)()->maybeRun();
 
-    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'department_id' => null]);
+    expect($this->store['yourstoryz_source'])->toBe(['company_id' => 116, 'include_company' => true, 'departments' => 'none', 'department_ids' => []]);
 });
 
 it('leaves the source empty for 1.3.2 when the token sees several companies', function () {

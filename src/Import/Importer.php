@@ -16,7 +16,8 @@ use YourStoryz\StoryMeta;
  * Writes one post per source story, in the site language (see PostPlanner). Takes stories (not the catalog) so the
  * caller decides which stories to import. A story that already has a post is skipped, also when older versions gave it
  * one post per language. Keeps per-run state: not re-entrant. Only a post whose first thumbnail download failed is
- * flagged and retried on later imports, so a featured image an editor removed is not added back.
+ * flagged and retried on later imports, so a featured image an editor removed is not added back. A story from a
+ * department gets that department's term (see DepartmentTerms).
  */
 final class Importer
 {
@@ -40,6 +41,7 @@ final class Importer
         private readonly Settings $settings = new Settings,
         private readonly DeletedStories $deletedStories = new DeletedStories,
         private readonly LegacyImports $legacyImports = new LegacyImports,
+        private readonly DepartmentTerms $departmentTerms = new DepartmentTerms,
     ) {}
 
     /**
@@ -105,9 +107,13 @@ final class Importer
         return new ImportResult($this->created, $this->skipped, $this->failed, $this->messages);
     }
 
+    /**
+     * Looks up the department of every story, also a skipped one, so a renamed department gets its new name.
+     */
     private function importDraft(SourceStory $story, PostDraft $draft): void
     {
         $key = (string) $story->id;
+        $departmentTermId = $story->departmentId === null ? null : $this->departmentTerms->termId($story->departmentId, $story->departmentName);
 
         if (isset($this->existing[$key]) || $this->legacyImports->contains($story->id, $story->video->id, $draft->contentId)) {
             $this->skipped++;
@@ -120,6 +126,10 @@ final class Importer
                     && ! has_post_thumbnail($existingPostId)
                 ) {
                     $this->attachThumbnail($story, $draft, $existingPostId);
+                }
+
+                if ($departmentTermId !== null && get_post_meta($existingPostId, StoryMeta::DEPARTMENT_ID, true) === '') {
+                    $this->assignDepartment($story, $draft, $departmentTermId, $existingPostId);
                 }
             }
 
@@ -159,10 +169,31 @@ final class Importer
                 $this->messages[] = sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): tags not saved: %3$s', 'yourstoryz'), $story->id, $draft->lang, $termResult->get_error_message());
             }
 
+            if ($departmentTermId !== null) {
+                $this->assignDepartment($story, $draft, $departmentTermId, $postId);
+            }
+
             $this->attachThumbnail($story, $draft, $postId);
         } catch (Throwable $throwable) {
             $this->fail(sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): %3$s', 'yourstoryz'), $story->id, $draft->lang, $throwable->getMessage()));
         }
+    }
+
+    /**
+     * Also gives a post imported before departments existed its department. The post remembers that it got one, so a
+     * department an editor removes is not added back.
+     */
+    private function assignDepartment(SourceStory $story, PostDraft $draft, int|WP_Error $termId, int $postId): void
+    {
+        $termResult = $termId instanceof WP_Error ? $termId : wp_set_object_terms($postId, [$termId], PostType::DEPARTMENT);
+
+        if ($termResult instanceof WP_Error) {
+            $this->messages[] = sprintf(/* translators: 1: Story ID, 2: Language code, 3: Error message. */ __('Story %1$d (%2$s): department not saved: %3$s', 'yourstoryz'), $story->id, $draft->lang, $termResult->get_error_message());
+
+            return;
+        }
+
+        update_post_meta($postId, StoryMeta::DEPARTMENT_ID, (string) $story->departmentId);
     }
 
     private function attachThumbnail(SourceStory $story, PostDraft $draft, int $postId): void

@@ -135,6 +135,7 @@ final class PreviewPage
         $headings = [
             '',
             __('Title', 'yourstoryz'),
+            __('Department', 'yourstoryz'),
             __('Orientation', 'yourstoryz'),
             __('Languages', 'yourstoryz'),
             __('Author', 'yourstoryz'),
@@ -178,9 +179,10 @@ final class PreviewPage
         $timestamp = strtotime($story->updatedAt);
 
         printf(
-            '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+            '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
             $thumbnail,
             esc_html($story->title),
+            esc_html($story->departmentId === null ? __('Company', 'yourstoryz') : $story->departmentName),
             esc_html($orientation),
             esc_html($languages === '' ? __('no texts', 'yourstoryz') : $languages),
             esc_html($story->author ?? __('unknown', 'yourstoryz')),

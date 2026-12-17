@@ -23,7 +23,28 @@ if (! class_exists('WP_Post')) {
 if (! class_exists('WP_Term')) {
     class WP_Term
     {
+        public int $term_id = 0;
+
         public string $name = '';
+
+        public string $slug = '';
+    }
+}
+
+if (! class_exists('WP_Error')) {
+    class WP_Error
+    {
+        public function __construct(public string $code = '', public string $message = '') {}
+
+        public function get_error_code(): string
+        {
+            return $this->code;
+        }
+
+        public function get_error_message(): string
+        {
+            return $this->message;
+        }
     }
 }
 
@@ -79,6 +100,7 @@ function yourstoryzWpState(array $state = []): void
         'block_theme' => true,
         'singular' => false,
         'archive' => false,
+        'department' => false,
         'in_loop' => false,
         'main_query' => false,
         'post_id' => 7,
@@ -90,6 +112,7 @@ function yourstoryzWpState(array $state = []): void
     Functions\expect('wp_is_block_theme')->andReturnUsing(fn (): bool => $GLOBALS['yourstoryz_wp']['block_theme']);
     Functions\expect('is_singular')->andReturnUsing(fn (string $postType = ''): bool => $GLOBALS['yourstoryz_wp']['singular'] && in_array($postType, ['', 'yourstoryz_story'], true));
     Functions\expect('is_post_type_archive')->andReturnUsing(fn (string $postType = ''): bool => $GLOBALS['yourstoryz_wp']['archive'] && in_array($postType, ['', 'yourstoryz_story'], true));
+    Functions\expect('is_tax')->andReturnUsing(fn (string $taxonomy = ''): bool => $GLOBALS['yourstoryz_wp']['department'] && in_array($taxonomy, ['', 'yourstoryz_department'], true));
     Functions\expect('in_the_loop')->andReturnUsing(fn (): bool => $GLOBALS['yourstoryz_wp']['in_loop']);
     Functions\expect('is_main_query')->andReturnUsing(fn (): bool => $GLOBALS['yourstoryz_wp']['main_query']);
     Functions\expect('get_the_ID')->andReturnUsing(fn (): int|false => $GLOBALS['yourstoryz_wp']['post_id']);
@@ -115,4 +138,20 @@ function yourstoryzCaptureBlockRegistrations(): ArrayObject
     });
 
     return $registrations;
+}
+
+function storyFixtures(): array
+{
+    return json_decode(file_get_contents(__DIR__.'/Fixtures/stories.json'), true);
+}
+
+function storyFixture(int $id): array
+{
+    foreach (storyFixtures() as $story) {
+        if ($story['id'] === $id) {
+            return $story;
+        }
+    }
+
+    throw new RuntimeException("Fixture {$id} missing");
 }
